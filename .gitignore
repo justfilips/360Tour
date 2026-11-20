@@ -1,0 +1,28 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# --- virtual environments ---
+venv
+.venv/
+env/
+ENV/
+
+# --- project-specific ---
+results/
+jsconfig.json
+start.sh
+
+# --- build / editor / OS junk ---
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

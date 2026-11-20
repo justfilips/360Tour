@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>360 Tour</title>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<!-- shown only when the phone is in landscape; the app is portrait-only (Hugin expects portrait shots) -->
+<div id="rotate-warning">
+  <div>Please rotate your device to portrait</div>
+  <div style="font-size:15px; color:#aaa; margin-top:16px;">
+    This app captures shots in portrait so the Hugin stitcher can align them.
+  </div>
+</div>
+
+<div id="stage">
+  <video id="video" autoplay playsinline muted></video>
+  <canvas id="canvas3d"></canvas>
+</div>
+
+<div id="aim-reticle">
+  <div class="corner tl"></div>
+  <div class="corner tr"></div>
+  <div class="corner bl"></div>
+  <div class="corner br"></div>
+  <div class="crosshair"></div>
+</div>
+
+<svg id="hold-ring" viewBox="0 0 90 90">
+  <circle class="bg" cx="45" cy="45" r="43"></circle>
+  <circle class="progress" id="hold-progress" cx="45" cy="45" r="43"></circle>
+</svg>
+<svg id="arrow" viewBox="0 0 60 60">
+  <polygon points="30,4 56,56 30,44 4,56" fill="#4CAF50" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+</svg>
+
+<div id="top">
+  <div id="progress">0 / 22</div>
+</div>
+
+<div id="introScreen">
+  <div class="brand">360 Tour</div>
+  <h2>Virtual room capture</h2>
+  <p>One target at a time. When it turns green, hold still ~1s and the shot fires automatically.</p>
+  <ul>
+    <li><b>Hold phone at chest height</b></li>
+    <li><b>Keep the phone still in space</b> - imagine it's on an invisible tripod</li>
+    <li><b>Walk in a small circle around the imaginary tripod to turn the camera</b></li>
+    <li><b>Stand in the middle</b> of the room if possible, away from furniture</li>
+    <li><b>22 shots</b>: 8 horizon · 6 up · 6 down · ceiling · floor</li>
+    <li><b>Portrait mode only</b> - the app will ask you to rotate back if you turn the phone sideways</li>
+  </ul>
+  <button id="start">Start capture</button>
+</div>
+
+<div id="level-overlay">
+  <div class="level-card">
+    <div class="level-title">Get ready</div>
+    <div id="level-status">Waiting for motion sensor...</div>
+  </div>
+</div>
+
+<div id="load">
+  <h2>Stitching your 360 panorama...</h2>
+  <div id="barw"><div id="bar"></div></div>
+  <div id="loadstatus">Preparing...</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module" src="/static/js/main.js"></script>
+</body>
+</html>
