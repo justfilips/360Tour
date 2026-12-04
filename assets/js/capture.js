@@ -76,9 +76,9 @@ async function uploadAndShowResult() {
     const response = await fetch('/stitch/hugin', { method: 'POST', body: formData });
     clearInterval(timer); progressBarElement.style.width = '100%';
     if (!response.ok) throw new Error('Server ' + response.status + ': ' + (await response.text()).slice(0, 200));
-    await response.blob(); // consume response body; UI just shows "Done"
-    loadingStatusElement.textContent = 'Done!';
-    loadingStatusElement.style.color = '#4CAF50';
+    // stitching done - hand off to the viewer page
+    const { view_url } = await response.json();
+    window.location.href = view_url;
   } catch (error) {
     if (timer) clearInterval(timer);
     progressBarElement.style.width = '0%';

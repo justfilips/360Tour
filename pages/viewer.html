@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Your 360 photo</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: #0a0f1a; color: #fff;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    background: rgba(253,246,236,0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 2.5px solid #14110e;
+    pointer-events: none;
+  }
+  #topbar > * { pointer-events: auto; }
+  #photo-title {
+    font-size: 17px; font-weight: 900; letter-spacing: -0.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55vw;
+    color: #14110e;
+  }
+  .btn-share {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 20px; font-size: 13px; font-weight: 900; color: #14110e;
+    background: #ffc61a; border: 2px solid #14110e; border-radius: 999px;
+    cursor: pointer; box-shadow: 3px 3px 0 #14110e;
+    transition: all 0.15s ease; white-space: nowrap;
+  }
+  .btn-share:hover { transform: translate(1px,1px); box-shadow: 1px 1px 0 #14110e; }
+  .btn-share.copied { background: #2ec27e; color: #fff; }
+
+  #pano { width: 100vw; height: 100vh; }
+
+  #back-link {
+    position: fixed; bottom: 18px; left: 18px; z-index: 100;
+    font-size: 13px; font-weight: 900; color: #14110e; text-decoration: none;
+    background: #fdf6ec; border: 2px solid #14110e;
+    padding: 8px 18px; border-radius: 999px;
+    box-shadow: 3px 3px 0 #14110e;
+    transition: all 0.15s ease;
+  }
+  #back-link:hover { transform: translate(1px,1px); box-shadow: 1px 1px 0 #14110e; }
+
+  #state-msg {
+    position: fixed; inset: 0; z-index: 90;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; text-align: center; padding: 30px;
+    background: #fdf6ec;
+  }
+  #state-msg .spinner {
+    width: 34px; height: 34px; border: 3px solid rgba(20,17,14,0.15);
+    border-top-color: #ff5c4d; border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #state-msg.error { color: #ff5c4d; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <span id="photo-title">Your 360 Photo</span>
+  <div style="display:flex; gap:10px;">
+    <a class="btn-share" id="btn-download" download="360-photo.jpg">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v12m0 0-5-5m5 5 5-5"/>
+        <path d="M4 19h16"/>
+      </svg>
+      Download
+    </a>
+    <button class="btn-share" id="btn-share" onclick="copyShareLink()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+      </svg>
+      <span id="share-label">Copy Share Link</span>
+    </button>
+  </div>
+</div>
+
+<div id="pano"></div>
+
+<div id="state-msg"><div class="spinner"></div><span>Loading panorama…</span></div>
+
+<a id="back-link" href="/capture" style="display:none;">← New capture</a>
+
+<script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+<script>
+  const name = window.location.pathname.split('/').pop();
+  const panoramaUrl = '/panoramas/' + name + '.jpg';
+
+  function initViewer() {
+    document.getElementById('btn-download').href = panoramaUrl;
+
+    pannellum.viewer('pano', {
+      type: 'equirectangular',
+      panorama: panoramaUrl,
+      autoLoad: true,
+      autoRotate: -1.2,
+      compass: true,
+      showControls: true,
+      hfov: 100,
+    });
+
+    setTimeout(() => { document.getElementById('state-msg').style.display = 'none'; }, 1500);
+    document.getElementById('back-link').style.display = 'block';
+  }
+
+  function copyShareLink() {
+    const btn = document.getElementById('btn-share');
+    const label = document.getElementById('share-label');
+    const url = window.location.href;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(showCopied, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy() {
+      const ta = document.createElement('textarea');
+      ta.value = url; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove();
+      showCopied();
+    }
+    function showCopied() {
+      btn.classList.add('copied');
+      label.textContent = 'Copied!';
+      setTimeout(() => { btn.classList.remove('copied'); label.textContent = 'Copy Share Link'; }, 2000);
+    }
+  }
+
+  initViewer();
+</script>
+</body>
+</html>

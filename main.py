@@ -1,9 +1,9 @@
-import datetime, json, logging, os, shutil, tempfile
+import datetime, json, shutil, tempfile
+import logging
 from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from starlette.background import BackgroundTask
 
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -13,15 +13,30 @@ from hugin_stitch import stitch_hugin
 EXPECTED_SHOTS = 22
 CANVAS_WIDTH = 8192 #picked as sweet spot, because of size
 
-app = FastAPI(title="360 Tour Website")
-STATIC_DIR = Path(__file__).parent / "static"
-RESULTS_DIR = Path(__file__).parent / "results"
+app = FastAPI(title="360 Tour")
+
+BASE_DIR = Path(__file__).parent
+ASSETS_DIR = BASE_DIR / "assets"
+PAGES_DIR = BASE_DIR / "pages"
+RESULTS_DIR = BASE_DIR / "results"
 RESULTS_DIR.mkdir(exist_ok=True)
 
 
 @app.get("/")
-def index():
-    return FileResponse(STATIC_DIR / "index.html")
+def landing():
+    return FileResponse(PAGES_DIR / "landing.html")
+
+
+@app.get("/capture")
+def capture():
+    return FileResponse(PAGES_DIR / "capture.html")
+
+
+@app.get("/view/{name}")
+def view(name: str):
+    if not (RESULTS_DIR / f"{name}.jpg").is_file():
+        return RedirectResponse("/", status_code=303)
+    return FileResponse(PAGES_DIR / "viewer.html")
 
 
 @app.get("/health")
@@ -30,15 +45,11 @@ def health():
 
 
 app.mount("/panoramas", StaticFiles(directory=RESULTS_DIR), name="panoramas")
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-
-
-def _cleanup_upload_dir(upload_dir: Path):
-    shutil.rmtree(upload_dir, ignore_errors=True)
+app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 
 
 @app.post("/stitch/hugin")
-def stitch_endpoint(
+async def stitch_endpoint(
     files: list[UploadFile] = File(...),
     orientations: str = Form("[]"),
     fov: str = Form(""),
@@ -75,10 +86,14 @@ def stitch_endpoint(
                      input_fov=input_fov)
 
         print(f"\n[PANORAMA SAVED] -> {out_jpg}\n", flush=True)
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(500, f"Stitching failed: {exc}") from exc
     finally:
         shutil.rmtree(upload_dir, ignore_errors=True)
 
-    return FileResponse(out_jpg, media_type="image/jpeg",
-                        filename="panorama_360.jpg")
+    return JSONResponse({
+        "panorama_url": f"/panoramas/{out_jpg.name}",
+        "view_url": f"/view/{out_jpg.stem}",
+    })
