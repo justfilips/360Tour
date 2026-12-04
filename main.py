@@ -39,11 +39,6 @@ def view(name: str):
     return FileResponse(PAGES_DIR / "viewer.html")
 
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-
 app.mount("/panoramas", StaticFiles(directory=RESULTS_DIR), name="panoramas")
 app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 
