@@ -5,7 +5,7 @@ import { targets } from './config.js';
 import { state } from './state.js';
 import {
   video, progressElement, loadingScreenElement, progressBarElement, loadingStatusElement,
-  threeCanvas, aimReticle, holdRing, arrowElement, topBar,
+  retryUploadButton, threeCanvas, aimReticle, holdRing, arrowElement, topBar,
 } from './elements.js';
 import { cameraState } from './camera.js';
 import { nextUncapturedIndex, setActiveTarget } from './alignment.js';
@@ -50,8 +50,23 @@ function stopCamera() {
   } catch (error) {}
 }
 
+function showUploadError(message) {
+  progressBarElement.style.width = '0%';
+  loadingStatusElement.textContent = message;
+  loadingStatusElement.style.color = '#ff5252';
+  retryUploadButton.style.display = 'inline-block';
+}
+
+function friendlyErrorMessage(status) {
+  if (status === 400) return 'Upload failed. Please try again.';
+  if (status === 500) return "Couldn't build the panorama. Try again in a brighter room with more detail on the walls.";
+  return 'Something went wrong on the server. Please try again.';
+}
+
 async function uploadAndShowResult() {
   stopCamera();
+  retryUploadButton.style.display = 'none';
+  loadingStatusElement.style.color = '';
   loadingScreenElement.style.display = 'flex';
   loadingStatusElement.textContent = 'Preparing upload...';
   progressBarElement.style.width = '2%';
@@ -74,14 +89,21 @@ async function uploadAndShowResult() {
       else loadingStatusElement.textContent = `Hugin stitching on server... ${progressPercent}%`;
     }, 1200);
     const response = await fetch('/stitch/hugin', { method: 'POST', body: formData });
-    clearInterval(timer); progressBarElement.style.width = '100%';
-    if (!response.ok) throw new Error('Server ' + response.status + ': ' + (await response.text()).slice(0, 200));
+    clearInterval(timer);
+    if (!response.ok) {
+      console.error('Stitching failed:', response.status, await response.text());
+      showUploadError(friendlyErrorMessage(response.status));
+      return;
+    }
+    progressBarElement.style.width = '100%';
     // stitching done - hand off to the viewer page
     const { view_url } = await response.json();
     window.location.href = view_url;
   } catch (error) {
     if (timer) clearInterval(timer);
-    progressBarElement.style.width = '0%';
-    loadingStatusElement.innerHTML = '<span style="color:#ff5252;">Error: ' + error.message + '</span>';
+    console.error('Upload failed:', error);
+    showUploadError('Could not reach the server. Check your connection and try again.');
   }
 }
+
+retryUploadButton.addEventListener('click', uploadAndShowResult);

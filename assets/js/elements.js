@@ -8,6 +8,7 @@ export const startButton = document.getElementById('start');// the "Start captur
 export const loadingScreenElement = document.getElementById('load');// full-screen "Stitching your 360 panorama..." screen
 export const progressBarElement = document.getElementById('bar');// the blue to green progress bar fill inside the loading screen
 export const loadingStatusElement = document.getElementById('loadstatus');// status text under the progress bar ("Uploading...", "Hugin stitching...", errors)
+export const retryUploadButton = document.getElementById('retry-upload');
 export const arrowElement = document.getElementById('arrow');// green arrow floating around the screen, pointing toward the current target
 export const holdRing = document.getElementById('hold-ring');// big circle around the screen that fills while you hold still (only visible while holding)
 export const holdProgress = document.getElementById('hold-progress');// the green arc that fills the hold ring (0% to 100% over 1s)
