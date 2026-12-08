@@ -11,7 +11,8 @@ logging.basicConfig(level=logging.INFO,
 from hugin_stitch import stitch_hugin
 
 EXPECTED_SHOTS = 22
-CANVAS_WIDTH = 8192 #picked as sweet spot, because of size
+CANVAS_WIDTH = 8192 #picked as sweet spot, because of file size
+MIN_FOV, MAX_FOV = 20, 120 #camera.js sends 22.7-105 degrees, range leaves some margin
 
 app = FastAPI(title="360 Tour")
 
@@ -43,6 +44,37 @@ app.mount("/panoramas", StaticFiles(directory=RESULTS_DIR), name="panoramas")
 app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 
 
+# input:  orientations form field, JSON text sent by capture.js
+# output: list of 22 dicts {"alpha", "beta", "gamma"}, one per photo
+#         or raises HTTPException 400 if the text is anything else
+def parse_orientations(text):
+    try:
+        orientations = json.loads(text)
+    except json.JSONDecodeError:
+        raise HTTPException(400, "orientations is not valid JSON") from None #from None hides the original json error
+    if not isinstance(orientations, list):
+        raise HTTPException(400, "orientations must be a JSON list")
+    if len(orientations) != EXPECTED_SHOTS:
+        raise HTTPException(400, f"Expected {EXPECTED_SHOTS} orientations, got {len(orientations)}")
+    for i, o in enumerate(orientations):
+        if not isinstance(o, dict) or not all(isinstance(o.get(k), (int, float)) for k in ("alpha", "beta", "gamma")):
+            raise HTTPException(400, f"Orientation {i} needs numeric alpha, beta and gamma")
+    return orientations
+
+
+# input:  fov form field, text like "59.8"
+# output: fov as float
+#         or raises HTTPException 400 if it is not a number between MIN_FOV and MAX_FOV
+def parse_fov(text):
+    try:
+        fov = float(text)
+    except ValueError:
+        fov = None
+    if fov is None or not MIN_FOV <= fov <= MAX_FOV:
+        raise HTTPException(400, f"fov must be a number from {MIN_FOV} to {MAX_FOV}, got '{text}'")
+    return fov
+
+
 @app.post("/stitch/hugin")
 def stitch_endpoint(
     files: list[UploadFile] = File(...),
@@ -52,6 +84,9 @@ def stitch_endpoint(
 ):
     if len(files) != EXPECTED_SHOTS:
         raise HTTPException(400, f"Expected {EXPECTED_SHOTS} images, got {len(files)}")
+    #check form fields before saving any files or starting hugin
+    orients = parse_orientations(orientations)
+    input_fov = parse_fov(fov)
 
     upload_dir = Path(tempfile.mkdtemp(prefix="pano_uploads_"))
     try:
@@ -63,11 +98,6 @@ def stitch_endpoint(
             with open(dst, "wb") as out:
                 shutil.copyfileobj(f.file, out)
             paths.append(str(dst))
-
-        try: orients = json.loads(orientations) if orientations else None
-        except json.JSONDecodeError: orients = None
-        try: input_fov = float(fov) if fov else None
-        except ValueError: input_fov = None
 
         n_with = sum(1 for o in (orients or []) if o is not None)
         print(f"[STITCH] {len(files)} files, {n_with} with orientation, "
