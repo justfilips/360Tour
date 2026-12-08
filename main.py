@@ -44,7 +44,7 @@ app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 
 
 @app.post("/stitch/hugin")
-async def stitch_endpoint(
+def stitch_endpoint(
     files: list[UploadFile] = File(...),
     orientations: str = Form("[]"),
     fov: str = Form(""),
