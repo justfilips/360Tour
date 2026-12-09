@@ -1,5 +1,7 @@
 # 360 Tour
 
+![CI](https://github.com/justfilips/360Tour/actions/workflows/ci.yml/badge.svg)
+
 ## Setup
 
 Install [Hugin](https://hugin.sourceforge.io) and make sure its `bin` folder is on your PATH.

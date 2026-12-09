@@ -1,15 +1,27 @@
+import sys
+
 import pytest
 from PIL import Image
 
 import hugin_stitch
-from hugin_stitch import (add_exclude_mask, apply_priors, check_tools, count_cps,
-                          flatten, nadir_mask_polygon, orientations_to_priors, run)
+from hugin_stitch import (
+    add_exclude_mask,
+    apply_priors,
+    check_tools,
+    count_cps,
+    flatten,
+    nadir_mask_polygon,
+    orientations_to_priors,
+    run,
+)
 
-PTO = "p f2 w8192 h4096 v360\ni w3000 h4000 n\"a.jpg\"\ni w3000 h4000 n\"b.jpg\"\nc n0 N1 x1 y1 X2 Y2\nc n0 N1 x3 y3 X4 Y4\n"
+PTO = ("p f2 w8192 h4096 v360\ni w3000 h4000 n\"a.jpg\"\ni w3000 h4000 n\"b.jpg\"\n"
+       "c n0 N1 x1 y1 X2 Y2\nc n0 N1 x3 y3 X4 Y4\n")
 
 
 def test_orientations_to_priors_converts_browser_angles():
-    priors = orientations_to_priors([{"alpha": 370, "beta": 90, "gamma": 5}, None, {"alpha": 45, "beta": 0, "gamma": 0}])
+    priors = orientations_to_priors([{"alpha": 370, "beta": 90, "gamma": 5}, None,
+                                     {"alpha": 45, "beta": 0, "gamma": 0}])
     assert priors == [(10.0, 0.0, 0.0), None, (45.0, -90.0, 0.0)]
 
 
@@ -59,7 +71,7 @@ def test_check_tools_lists_missing_tools(monkeypatch):
 
 def test_run_raises_when_the_command_fails(tmp_path):
     with pytest.raises(RuntimeError, match=r"Command failed \(1\)"):
-        run(["pto_gen", "-o", "out.pto", "missing.jpg"], tmp_path, "test")
+        run([sys.executable, "-c", "raise SystemExit(1)"], tmp_path, "test")
 
 
 def make_tif(path, size, alpha=255):

@@ -40,7 +40,7 @@ function estimateLandscapeHorizontalFieldOfView(videoTrack, label) {
       if (capabilities.zoom && typeof capabilities.zoom.min === 'number' && capabilities.zoom.min < 1.0) {
         return 105.0;  // ultra-wide confirmed
       }
-    } catch (error) {}
+    } catch {}
   }
 
   // if getCapabilities() failed or typeof capabilities.zoom.min === 'number' failed
@@ -70,7 +70,7 @@ async function findAndRankCameras() {
     //ask camera permission
     const temporaryStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
     temporaryStream.getTracks().forEach(temporaryTrack => temporaryTrack.stop()); // fills in label attribute
-  } catch (error) {}
+  } catch {}
   const devices = await navigator.mediaDevices.enumerateDevices();
   const filtered = devices.filter(device => device.kind === 'videoinput' && rateCameraLabel(device.label) >= 0);
   // positive return -> second camera goes first
@@ -86,7 +86,7 @@ async function openCamera(deviceId) {
         width: { ideal: 4032 }, height: { ideal: 3024 }, // 4:3
       }
     });
-  } catch (error) {
+  } catch {
     return false;
   }
   video.srcObject = cameraState.stream;
@@ -112,7 +112,7 @@ async function openCamera(deviceId) {
     if (capabilities.focusMode && capabilities.focusMode.includes('manual') && settings.focusDistance)
       advancedConstraints.push({ focusMode: 'manual', focusDistance: settings.focusDistance });
     if (advancedConstraints.length) await cameraState.track.applyConstraints({ advanced: advancedConstraints });
-  } catch (error) {}
+  } catch {}
   updateVideoProjection();
   return true;
 }

@@ -47,7 +47,7 @@ function stopCamera() {
     aimReticle.style.display = 'none';
     holdRing.style.display = 'none'; arrowElement.style.display = 'none';
     topBar.style.display = 'none';
-  } catch (error) {}
+  } catch {}
 }
 
 function showUploadError(message) {

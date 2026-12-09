@@ -198,7 +198,8 @@ def flatten(source_tif_path, dest_jpg_path, quality, max_width):
     # [-1] = alpha channel. Paste opaque pixels, skip transparent ones.
     # Transparent spots stay black - but after enblend, most are already
     # filled by neighbors, so black only appears where NO image covered.
-    canvas.paste(rgba, mask=rgba.split()[-1]) #[-1] is alpha channel, we paste everything except that feet region, which remains black
+    #[-1] is alpha channel, we paste everything except that feet region, which remains black
+    canvas.paste(rgba, mask=rgba.split()[-1])
     pano = canvas
 
     w, h = pano.size #pano is the pano_modify size, max_width is 8192
@@ -243,7 +244,6 @@ def flatten(source_tif_path, dest_jpg_path, quality, max_width):
 def stitch_hugin(image_paths, output_jpeg, orientations=None,
                  canvas_width=None, input_fov=None):
     check_tools()
-    t0 = time.time()
 
     paths = []
     for p in image_paths:

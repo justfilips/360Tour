@@ -1,14 +1,18 @@
-import datetime, json, shutil, tempfile
+import datetime
+import json
 import logging
+import shutil
+import tempfile
 from pathlib import Path
+
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+from hugin_stitch import stitch_hugin
+
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
-
-from hugin_stitch import stitch_hugin
 
 EXPECTED_SHOTS = 22
 CANVAS_WIDTH = 8192 #picked as sweet spot, because of file size

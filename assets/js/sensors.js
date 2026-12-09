@@ -8,7 +8,7 @@
 
 import { DEGREES_TO_RADIANS, DISPLAY_LAG_MILLISECONDS } from './config.js';
 import {
-  state, phoneQuaternion, renderQuaternion, tempQuaternion,
+  state, phoneQuaternion, tempQuaternion,
   absoluteQuaternion, correctionQuaternion, correctionAxis,
   smoothedRotationRate, poseHistory,
 } from './state.js';
