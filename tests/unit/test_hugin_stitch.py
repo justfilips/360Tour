@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 from PIL import Image
 
@@ -69,7 +71,7 @@ def test_check_tools_lists_missing_tools(monkeypatch):
 
 def test_run_raises_when_the_command_fails(tmp_path):
     with pytest.raises(RuntimeError, match=r"Command failed \(1\)"):
-        run(["pto_gen", "-o", "out.pto", "missing.jpg"], tmp_path, "test")
+        run([sys.executable, "-c", "raise SystemExit(1)"], tmp_path, "test")
 
 
 def make_tif(path, size, alpha=255):
