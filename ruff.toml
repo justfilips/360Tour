@@ -1,0 +1,8 @@
+line-length = 120
+extend-exclude = ["results"]
+
+[lint]
+select = ["E", "W", "F", "B", "I"]
+
+[lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.File", "fastapi.Form"]
