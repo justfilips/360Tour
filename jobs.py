@@ -80,6 +80,7 @@ def run_job(job_id, data):
 
     if error is None:
         out_jpg = data["out_jpg"]
+        logger.info("[PANORAMA SAVED] -> %s", out_jpg)
         update_job(job_id, {"status": "done", "progress": 100,
                             "view_url": f"/view/{out_jpg.stem}",
                             "panorama_url": f"/panoramas/{out_jpg.name}"})
