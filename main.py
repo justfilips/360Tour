@@ -60,9 +60,13 @@ def parse_orientations(text):
         raise HTTPException(400, "orientations must be a JSON list")
     if len(orientations) != EXPECTED_SHOTS:
         raise HTTPException(400, f"Expected {EXPECTED_SHOTS} orientations, got {len(orientations)}")
-    for i, o in enumerate(orientations):
-        if not isinstance(o, dict) or not all(isinstance(o.get(k), (int, float)) for k in ("alpha", "beta", "gamma")):
-            raise HTTPException(400, f"Orientation {i} needs numeric alpha, beta and gamma")
+    for index, orientation in enumerate(orientations):
+        if not isinstance(orientation, dict):
+            raise HTTPException(400, f"Orientation {index} needs numeric alpha, beta and gamma")
+        for key in ["alpha", "beta", "gamma"]:
+            value = orientation.get(key)
+            if not isinstance(value, (int, float)):
+                raise HTTPException(400, f"Orientation {index} needs numeric alpha, beta and gamma")
     return orientations
 
 
