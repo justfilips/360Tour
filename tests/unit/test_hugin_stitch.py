@@ -74,6 +74,11 @@ def test_run_raises_when_the_command_fails(tmp_path):
         run([sys.executable, "-c", "raise SystemExit(1)"], tmp_path, "test")
 
 
+def test_run_remembers_the_current_step(tmp_path):
+    run([sys.executable, "-c", "pass"], tmp_path, "3/9 cpfind")
+    assert hugin_stitch.current_step == "3/9 cpfind"
+
+
 def make_tif(path, size, alpha=255):
     Image.new("RGBA", size, (200, 100, 50, alpha)).save(path)
 
