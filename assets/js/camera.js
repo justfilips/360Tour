@@ -35,15 +35,13 @@ function rateCameraLabel(label) {
 function estimateLandscapeHorizontalFieldOfView(videoTrack, label) {
   // zoom capability
   if (videoTrack && typeof videoTrack.getCapabilities === 'function') {
-    try {
-      const capabilities = videoTrack.getCapabilities();
-      if (capabilities.zoom && typeof capabilities.zoom.min === 'number' && capabilities.zoom.min < 1.0) {
-        return 105.0;  // ultra-wide confirmed
-      }
-    } catch {}
+    const capabilities = videoTrack.getCapabilities();
+    if (capabilities.zoom && typeof capabilities.zoom.min === 'number' && capabilities.zoom.min < 1.0) {
+      return 105.0;  // ultra-wide confirmed
+    }
   }
 
-  // if getCapabilities() failed or typeof capabilities.zoom.min === 'number' failed
+  // if getCapabilities() is missing or typeof capabilities.zoom.min === 'number' failed
   // try to get horizontal FOV by label
   const lowercaseLabel = (label || '').toLowerCase();
   if (lowercaseLabel.includes('ultra wide') || lowercaseLabel.includes('ultra-wide') || lowercaseLabel.includes('ultrawide') || lowercaseLabel.includes('ultra_wide') || lowercaseLabel.includes('0.5')) return 105.0;

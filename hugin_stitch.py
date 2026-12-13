@@ -44,6 +44,8 @@ NADIR_IDX = 21
 TOOLS = ["pto_gen", "pto_var", "cpfind", "cpclean", "linefind",
          "geocpset", "autooptimiser", "pano_modify", "nona", "enblend"]
 
+current_step = None #which tool is running right now, jobs.py reads this
+
 
 # input:  none
 # output: none, but raises RuntimeError if any tool missing on PATH
@@ -63,6 +65,8 @@ def check_tools():
 # output: subprocess.CompletedProcess
 #         or raises RuntimeError if exit code != 0
 def run(args, cwd, step, timeout=3600):
+    global current_step #change the variable at the top of the file, not a new one inside run()
+    current_step = step
     new_args = []
     for a in args:
         new_args.append(str(a))

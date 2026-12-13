@@ -1,7 +1,6 @@
 import datetime
 import json
 import logging
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -9,7 +8,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from hugin_stitch import stitch_hugin
+import jobs
 
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -60,9 +59,13 @@ def parse_orientations(text):
         raise HTTPException(400, "orientations must be a JSON list")
     if len(orientations) != EXPECTED_SHOTS:
         raise HTTPException(400, f"Expected {EXPECTED_SHOTS} orientations, got {len(orientations)}")
-    for i, o in enumerate(orientations):
-        if not isinstance(o, dict) or not all(isinstance(o.get(k), (int, float)) for k in ("alpha", "beta", "gamma")):
-            raise HTTPException(400, f"Orientation {i} needs numeric alpha, beta and gamma")
+    for index, orientation in enumerate(orientations):
+        if not isinstance(orientation, dict):
+            raise HTTPException(400, f"Orientation {index} needs numeric alpha, beta and gamma")
+        for key in ["alpha", "beta", "gamma"]:
+            value = orientation.get(key)
+            if not isinstance(value, (int, float)):
+                raise HTTPException(400, f"Orientation {index} needs numeric alpha, beta and gamma")
     return orientations
 
 
@@ -93,36 +96,25 @@ def stitch_endpoint(
     input_fov = parse_fov(fov)
 
     upload_dir = Path(tempfile.mkdtemp(prefix="pano_uploads_"))
-    try:
-        sorted_files = sorted(files, key=lambda f: f.filename or "")
-        paths = []
-        for i, f in enumerate(sorted_files):
-            name = Path(f.filename or f"{i:04d}.jpg").name
-            dst = upload_dir / name
-            with open(dst, "wb") as out:
-                shutil.copyfileobj(f.file, out)
-            paths.append(str(dst))
+    paths = []
+    for index, photo in enumerate(files):
+        photo_path = upload_dir / f"img_{index:02d}.jpg"
+        photo_path.write_bytes(photo.file.read())
+        paths.append(str(photo_path))
 
-        n_with = sum(1 for o in (orients or []) if o is not None)
-        print(f"[STITCH] {len(files)} files, {n_with} with orientation, "
-              f"fov={input_fov}, cam='{cam_label}'", flush=True)
+    print(f"[STITCH] {len(files)} files, fov={input_fov}, cam='{cam_label}'", flush=True)
 
-        ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
-        out_jpg = RESULTS_DIR / f"panorama_{ts}.jpg"
+    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
+    out_jpg = RESULTS_DIR / f"panorama_{timestamp}.jpg"
 
-        stitch_hugin(image_paths=paths, output_jpeg=out_jpg,
-                     orientations=orients, canvas_width=CANVAS_WIDTH,
-                     input_fov=input_fov)
+    job_id = jobs.add_job({"paths": paths, "orientations": orients, "fov": input_fov,
+                           "canvas_width": CANVAS_WIDTH, "out_jpg": out_jpg, "upload_dir": upload_dir})
+    return JSONResponse({"job_id": job_id}, status_code=202) #202 = accepted, the stitch runs later in jobs.py
 
-        print(f"\n[PANORAMA SAVED] -> {out_jpg}\n", flush=True)
-    except HTTPException:
-        raise
-    except Exception as exc:
-        raise HTTPException(500, f"Stitching failed: {exc}") from exc
-    finally:
-        shutil.rmtree(upload_dir, ignore_errors=True)
 
-    return JSONResponse({
-        "panorama_url": f"/panoramas/{out_jpg.name}",
-        "view_url": f"/view/{out_jpg.stem}",
-    })
+@app.get("/jobs/{job_id}")
+def job_status(job_id: str):
+    job = jobs.get_job(job_id)
+    if job is None:
+        raise HTTPException(404, "Unknown job") #jobs live in memory, so after a restart every id is unknown
+    return JSONResponse(job)
