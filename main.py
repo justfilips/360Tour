@@ -1,7 +1,6 @@
 import datetime
 import json
 import logging
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -97,15 +96,11 @@ def stitch_endpoint(
     input_fov = parse_fov(fov)
 
     upload_dir = Path(tempfile.mkdtemp(prefix="pano_uploads_"))
-    try:
-        paths = []
-        for index, photo in enumerate(files):
-            photo_path = upload_dir / f"img_{index:02d}.jpg"
-            photo_path.write_bytes(photo.file.read())
-            paths.append(str(photo_path))
-    except Exception:
-        shutil.rmtree(upload_dir, ignore_errors=True)
-        raise
+    paths = []
+    for index, photo in enumerate(files):
+        photo_path = upload_dir / f"img_{index:02d}.jpg"
+        photo_path.write_bytes(photo.file.read())
+        paths.append(str(photo_path))
 
     print(f"[STITCH] {len(files)} files, fov={input_fov}, cam='{cam_label}'", flush=True)
 
@@ -114,12 +109,12 @@ def stitch_endpoint(
 
     job_id = jobs.add_job({"paths": paths, "orientations": orients, "fov": input_fov,
                            "canvas_width": CANVAS_WIDTH, "out_jpg": out_jpg, "upload_dir": upload_dir})
-    return JSONResponse({"job_id": job_id}, status_code=202)
+    return JSONResponse({"job_id": job_id}, status_code=202) #202 = accepted, the stitch runs later in jobs.py
 
 
 @app.get("/jobs/{job_id}")
 def job_status(job_id: str):
     job = jobs.get_job(job_id)
     if job is None:
-        raise HTTPException(404, "Unknown job")
+        raise HTTPException(404, "Unknown job") #jobs live in memory, so after a restart every id is unknown
     return JSONResponse(job)
