@@ -68,8 +68,8 @@ async function findAndRankCameras() {
     //ask camera permission
     const temporaryStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
     temporaryStream.getTracks().forEach(temporaryTrack => temporaryTrack.stop()); // fills in label attribute
-  } catch {}
-  const devices = await navigator.mediaDevices.enumerateDevices();
+  } catch {} // if denied, keep going: openCamera() fails later and shows 'Failed to open camera'
+  const devices = await navigator.mediaDevices.enumerateDevices(); // returns every camera
   const filtered = devices.filter(device => device.kind === 'videoinput' && rateCameraLabel(device.label) >= 0);
   // positive return -> second camera goes first
   filtered.sort((cameraA, cameraB) => rateCameraLabel(cameraB.label) - rateCameraLabel(cameraA.label));
@@ -102,15 +102,18 @@ async function openCamera(deviceId) {
 
   try {
     const capabilities = cameraState.track.getCapabilities();
-    const advancedConstraints = [];
+    const advancedConstraints = []; // camera settings to lock
+    // exposure: keep the current brightness, so all photos are equally bright
     if (capabilities.exposureMode && capabilities.exposureMode.includes('manual') && settings.exposureTime)
       advancedConstraints.push({ exposureMode: 'manual', exposureTime: settings.exposureTime, iso: settings.iso });
+    // white balance: keep the current colors, so all photos have the same color tone
     if (capabilities.whiteBalanceMode && capabilities.whiteBalanceMode.includes('manual') && settings.colorTemperature)
       advancedConstraints.push({ whiteBalanceMode: 'manual', colorTemperature: settings.colorTemperature });
+    // focus: keep the current focus distance, so the camera doesnt refocus between photos
     if (capabilities.focusMode && capabilities.focusMode.includes('manual') && settings.focusDistance)
       advancedConstraints.push({ focusMode: 'manual', focusDistance: settings.focusDistance });
-    if (advancedConstraints.length) await cameraState.track.applyConstraints({ advanced: advancedConstraints });
-  } catch {}
+    if (advancedConstraints.length) await cameraState.track.applyConstraints({ advanced: advancedConstraints }); // lock all at once
+  } catch {} // locking is optional: some browsers dont support it, photos still work without it
   updateVideoProjection();
   return true;
 }
