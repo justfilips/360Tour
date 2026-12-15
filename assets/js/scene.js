@@ -40,6 +40,7 @@ function createTargetFrameMesh(widthDegrees, heightDegrees, color, fillOpacity) 
 function createAndAddTargetFrame(yaw, pitch) {
   const group = createTargetFrameMesh(TARGET_WIDTH_DEGREES, TARGET_HEIGHT_DEGREES, 0xff3333, 0.35);
   group.position.copy(getDirectionFromAngles(yaw, pitch, TARGET_DISTANCE));
+  // euler angles: x = pitch, y = yaw, z = roll (0, frames are never tilted sideways)
   group.quaternion.setFromEuler(new THREE.Euler(pitch * DEGREES_TO_RADIANS, -yaw * DEGREES_TO_RADIANS, 0, 'YXZ'));
   world.add(group);
   return group;

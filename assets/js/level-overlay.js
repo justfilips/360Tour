@@ -34,7 +34,12 @@ function updateLevelOverlay() {
     levelStatusElement.style.color = '#888';
     return;
   }
-
+  // three.js axes (phone held upright, screen facing me):
+  // +x = right, +y = up, +z = towards me, so -z = straight ahead
+  // turning around x = pitch, around y = yaw, around z = roll
+  // phoneQuaternion = how the phone is turned now (one axis + how many degrees, from the sensors)
+  // arrows glued to the phone: start with the arrow of an unturned phone,
+  // applyQuaternion turns it the same way the phone is turned
   const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(phoneQuaternion);
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(phoneQuaternion);
   const pitch = Math.asin(Math.max(-1, Math.min(1, forward.y))) * RADIANS_TO_DEGREES;
@@ -43,18 +48,20 @@ function updateLevelOverlay() {
   const elapsedMilliseconds = performance.now() - levelPromptShownAt;
 
   if (isLevel) {
-    if (!levelSince) levelSince = performance.now();
+    if (!levelSince) levelSince = performance.now(); // phone just became level -> start the 0.6 s count
+    // held level long enough -> start capturing
     if (performance.now() - levelSince > LEVEL_HOLD_DURATION_MILLISECONDS) {
-      confirmLevel();
-      return;
+      confirmLevel(); // hides this overlay, so animate() stops calling this function
+      return; // stop here, otherwise the text below would be set on the hidden overlay
     }
     levelStatusElement.textContent = 'Ready - starting...';
     levelStatusElement.style.color = '#4CAF50';
   } else if (elapsedMilliseconds > LEVEL_TIMEOUT_MILLISECONDS) {
+    // not level, but 5 s passed -> start capturing anyway, so the user is never stuck here
     confirmLevel();
     return;
   } else {
-    levelSince = 0;
+    levelSince = 0; // not level -> the 0.6 s count starts again next time
     levelStatusElement.textContent = 'Hold phone level';
     levelStatusElement.style.color = '#ff9800';
   }

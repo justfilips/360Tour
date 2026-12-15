@@ -55,8 +55,8 @@ function estimateLandscapeHorizontalFieldOfView(videoTrack, label) {
 // For a 4:3 landscape sensor:  verticalFOV_landscape = 2*atan(tan(horizontalFOV/2) * 3/4)
 function calculateFrameHorizontalFieldOfView(videoTrack, label, frameWidth, frameHeight) {
   const landscapeHorizontalFieldOfView = estimateLandscapeHorizontalFieldOfView(videoTrack, label);
-  if (!frameWidth || !frameHeight) return landscapeHorizontalFieldOfView;
-  if (frameWidth >= frameHeight) return landscapeHorizontalFieldOfView;  // landscape frame -> sensor's horizontal FOV is the frame's horizontal FOV
+  if (!frameWidth || !frameHeight) return landscapeHorizontalFieldOfView;  // frame size unknown  -> no conversion
+  if (frameWidth >= frameHeight) return landscapeHorizontalFieldOfView;  // landscape frame -> frame width is the long side, no conversion needed
   // portrait frame -> frame's horizontal FOV = sensor's vertical FOV
   const landscapeVerticalFieldOfView = 2 * Math.atan(Math.tan(landscapeHorizontalFieldOfView * DEGREES_TO_RADIANS / 2) * (3/4)) / DEGREES_TO_RADIANS;
   return landscapeVerticalFieldOfView;

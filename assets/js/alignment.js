@@ -14,6 +14,7 @@ import { stage, holdRing, holdProgress } from './elements.js';
 // in which direction is phone currently pointing yaw and pitch
 export function getCurrentYawAndPitch() { //xyz -> (+) right/up/backward (-)left/down/forward
   const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(renderQuaternion); //xyz->pitch(x),yaw(y),roll(z)
+  // yaw: seen from above, right part (x) vs ahead part (-z); pitch: height of forward (y)
   return {
     yaw: wrapToPlusMinus180(Math.atan2(forward.x, -forward.z) * RADIANS_TO_DEGREES - (state.baseYaw || 0)),
     pitch: Math.asin(Math.max(-1, Math.min(1, forward.y))) * RADIANS_TO_DEGREES,

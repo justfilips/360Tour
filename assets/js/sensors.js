@@ -5,6 +5,10 @@
 //
 // Note: app is portrait-only (Hugin expects portrait shots). No screen-rotation
 // correction - landscape is blocked by a CSS overlay (see style.css / index.html).
+//
+// three.js axes (phone held upright, screen facing me):
+//   +x = right, +y = up, +z = towards me, so -z = straight ahead
+//   turning around x = pitch (look up/down), around y = yaw (turn left/right), around z = roll (tilt sideways)
 
 import { DEGREES_TO_RADIANS, DISPLAY_LAG_MILLISECONDS } from './config.js';
 import {
@@ -48,12 +52,17 @@ export function interpolateQuaternion(now) {
 }
 
 function convertSensorReadingToQuaternion(reading) {
+  // browser angles describe a phone lying flat on a table: beta turns around x, alpha around y (compass), gamma around z
+  // DEVICE_TO_CAMERA_ROTATION (-90 around x) then stands the phone up, so -z is where the back camera looks
   const eulerAngles = new THREE.Euler(reading.beta * DEGREES_TO_RADIANS, reading.alpha * DEGREES_TO_RADIANS, -reading.gamma * DEGREES_TO_RADIANS, 'YXZ');
   return new THREE.Quaternion().setFromEuler(eulerAngles).multiply(DEVICE_TO_CAMERA_ROTATION);
 }
 
 export function extractYawFromQuaternion(quaternion) {
   const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(quaternion);
+  // yaw = turning left/right, so look from above (like a drone on the ceiling looking down at the floor):
+  // height (y) can't be seen from there, only forward.x = how much it points right, -forward.z = how much it points ahead
+  // atan2 turns these two into an angle: 0 = straight ahead, 90 = right, -90 = left
   return Math.atan2(forward.x, -forward.z) / DEGREES_TO_RADIANS;
 }
 
