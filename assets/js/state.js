@@ -22,10 +22,6 @@ export const state = {
 // quaternions, mutated in place via .copy() / .multiply(), never reassigned
 export const phoneQuaternion = new THREE.Quaternion();     // fused, real-time phone orientation
 export const renderQuaternion = new THREE.Quaternion();    // interpolated (lagged) copy used for rendering
-export const tempQuaternion = new THREE.Quaternion();
-export const absoluteQuaternion = new THREE.Quaternion();
-export const correctionQuaternion = new THREE.Quaternion();
-export const correctionAxis = new THREE.Vector3();
 
 export const smoothedRotationRate = { alpha: 0, beta: 0, gamma: 0, initialized: false };
 export const poseHistory = [];

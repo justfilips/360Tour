@@ -11,11 +11,7 @@
 //   turning around x = pitch (look up/down), around y = yaw (turn left/right), around z = roll (tilt sideways)
 
 import { DEGREES_TO_RADIANS, DISPLAY_LAG_MILLISECONDS, getAnglesFromQuaternion } from './config.js';
-import {
-  state, phoneQuaternion, tempQuaternion,
-  absoluteQuaternion, correctionQuaternion, correctionAxis,
-  smoothedRotationRate, poseHistory,
-} from './state.js';
+import { state, phoneQuaternion, smoothedRotationRate, poseHistory } from './state.js';
 
 const DEVICE_TO_CAMERA_ROTATION = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
 
@@ -43,8 +39,7 @@ export function interpolateQuaternion(now) {
     const olderPose = poseHistory[i - 1];
     if (targetTime >= olderPose.timestamp && targetTime <= newerPose.timestamp) {
       const ratio = (targetTime - olderPose.timestamp) / Math.max(1e-6, newerPose.timestamp - olderPose.timestamp);
-      tempQuaternion.copy(olderPose.quaternion).slerp(newerPose.quaternion, ratio); // blend between the two rotations: ratio 0 = older pose, ratio 1 = newer pose
-      return tempQuaternion;
+      return olderPose.quaternion.clone().slerp(newerPose.quaternion, ratio); // blend between the two rotations: ratio 0 = older pose, ratio 1 = newer pose
     }
   }
   // requested time is newer than newest pose (sensor paused), return newest
@@ -65,29 +60,16 @@ function convertSensorReadingToQuaternion(reading) {
 function correctDriftTowardSensorReading() {
   if (!state.latestSensorReading) return;
   // absoluteQuaternion = where the orientation sensor says the phone points (no drift, but jumpy)
-  absoluteQuaternion.copy(convertSensorReadingToQuaternion(state.latestSensorReading));
+  const absoluteQuaternion = convertSensorReadingToQuaternion(state.latestSensorReading);
   // correctionQuaternion = the difference: the turn from where the gyroscope thinks to where the sensor says
   // invert() = the opposite turn (undo), multiply() = do one turn after the other
-  correctionQuaternion.copy(absoluteQuaternion).multiply(tempQuaternion.copy(phoneQuaternion).invert());
-  // every turn can be written two ways, e.g. 10 deg left or 350 deg right. w < 0 means the long way,
-  // flipping all 4 signs gives the same end position the short way, so the correction moves 10 deg, not 350
-  if (correctionQuaternion.w < 0) {
-    correctionQuaternion.x = -correctionQuaternion.x; 
-    correctionQuaternion.y = -correctionQuaternion.y; 
-    correctionQuaternion.z = -correctionQuaternion.z; 
-    correctionQuaternion.w = -correctionQuaternion.w; 
-  }
-  // split the difference into which way (correctionAxis) and how much (angleRadians):
-  // sinHalfAngle = how big the x, y, z part is. almost 0 = no difference -> nothing to correct
-  // (also dividing by almost 0 below would give huge wrong numbers)
-  const sinHalfAngle = Math.sqrt(Math.max(0, 1 - correctionQuaternion.w * correctionQuaternion.w));
-  if (sinHalfAngle < 1e-5) return;
-  // correctionAxis = the axis of the difference, length 1 (x, y, z divided by their size)
-  correctionAxis.set(correctionQuaternion.x / sinHalfAngle, correctionQuaternion.y / sinHalfAngle, correctionQuaternion.z / sinHalfAngle);
-  // angleRadians = how big the difference is (w back to an angle)
-  const angleRadians = 2 * Math.acos(Math.min(1, correctionQuaternion.w));
+  const correctionQuaternion = absoluteQuaternion.clone().multiply(phoneQuaternion.clone().invert());
+  // correctionAxis = the axis of the difference (its x, y, z part). almost 0 = no difference -> nothing to correct
+  const correctionAxis = new THREE.Vector3(correctionQuaternion.x, correctionQuaternion.y, correctionQuaternion.z);
+  if (correctionAxis.length() < 1e-5) return;
+  correctionAxis.normalize();
   // yawness = is the difference left/right? axis along y (up) -> 1 = left/right, 0 = tilt
-  const yawness = Math.min(1, Math.abs(correctionAxis.y));
+  const yawness = Math.abs(correctionAxis.y);
   //  within 2 of 9.81  = stable = phone is still (only gravity measured), so the sensor's tilt can be trusted
   const stable = Math.abs(state.accelerationMagnitude - 9.81) < 2.0;
   // tiltGain = step size for tilt: 6 % of the difference per update, 0 while the phone is being moved
@@ -95,10 +77,8 @@ function correctDriftTowardSensorReading() {
   // gain = final step size: tiltGain for tilt (yawness 0), 0.008 = 0.8 % for left/right (yawness 1),
   // left/right is slow because the sensor can't measure it from gravity, so its left/right is less accurate
   const gain = tiltGain + (0.008 - tiltGain) * yawness * yawness;
-  // tempQuaternion = only a small part of the difference: same axis, angle * gain
-  tempQuaternion.setFromAxisAngle(correctionAxis, angleRadians * gain);
-  // premultiply = add this small turn on top of phoneQuaternion, normalize = keep it a clean rotation
-  phoneQuaternion.premultiply(tempQuaternion).normalize();
+  // slerp = turn phoneQuaternion part of the way towards the sensor (gain 0.06 = 6 % of the way), always the short way
+  phoneQuaternion.slerp(absoluteQuaternion, gain);
 }
 
 window.addEventListener('deviceorientation', (event) => {
@@ -151,13 +131,12 @@ window.addEventListener('devicemotion', (event) => {
   state.lastMotionEventTime = now;
   // strange gap (e.g. tab was in the background for 3 s) would make a huge wrong turn, so use a normal 16 ms
   if (secondsSinceLastFrame <= 0.002 || secondsSinceLastFrame > 0.05) secondsSinceLastFrame = 0.016;
-  // small turn = speed * time, for all 3 axes, written as a quaternion (/ 2, 1 and normalize() are the standard way to convert a small turn to a quaternion)
-  const deltaQuaternion = new THREE.Quaternion(
-    smoothedRotationRate.alpha * DEGREES_TO_RADIANS * secondsSinceLastFrame / 2,
-    smoothedRotationRate.beta * DEGREES_TO_RADIANS * secondsSinceLastFrame / 2,
-    smoothedRotationRate.gamma * DEGREES_TO_RADIANS * secondsSinceLastFrame / 2,
-    1
-  ).normalize();
-  phoneQuaternion.multiply(deltaQuaternion).normalize(); // add the small turn to the phone orientation
+  // the 3 speeds together are one arrow: it points along the axis the phone turns around,
+  // and its length is how fast it turns (radians per second)
+  const turnSpeed = new THREE.Vector3(smoothedRotationRate.alpha, smoothedRotationRate.beta, smoothedRotationRate.gamma).multiplyScalar(DEGREES_TO_RADIANS);
+  // small turn = speed * time, around that axis
+  const turnAngle = turnSpeed.length() * secondsSinceLastFrame;
+  const smallTurnQuaternion = new THREE.Quaternion().setFromAxisAngle(turnSpeed.normalize(), turnAngle);
+  phoneQuaternion.multiply(smallTurnQuaternion).normalize(); // add the small turn to the phone orientation
   recordPose(now); // save it in the history for interpolateQuaternion()
 }, true);

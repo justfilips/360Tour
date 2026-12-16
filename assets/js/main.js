@@ -5,13 +5,13 @@ import {
   targets, DEGREES_TO_RADIANS, MOTION_STABILITY_THRESHOLD_DEGREES, HOLD_DURATION_MILLISECONDS,
   HOLD_RING_CIRCUMFERENCE, COLOR_PENDING, COLOR_ALIGNED, UP_Y, wrapToPlusMinus180,
 } from './config.js';
-import { state, renderQuaternion, poseHistory } from './state.js';
+import { state, renderQuaternion } from './state.js';
 import {
   video, introScreen, startButton, levelOverlay, stage, aimReticle,
   arrowElement, holdRing, holdProgress,
 } from './elements.js';
 import { camera, world, frames, scene, renderer } from './scene.js';
-import { recordPose, interpolateQuaternion } from './sensors.js';
+import { interpolateQuaternion } from './sensors.js';
 import {
   checkIfAimedAtTarget, measureRotationSinceLastFrame, getCurrentYawAndPitch,
 } from './alignment.js';
@@ -24,7 +24,6 @@ function animate() {
   requestAnimationFrame(animate); // schedule next frame, runs once per screen refresh (~60×/sec on 60Hz)
 
   const now = performance.now();
-  if (poseHistory.length === 0) recordPose(now);
   renderQuaternion.copy(interpolateQuaternion(now));
 
   camera.quaternion.copy(renderQuaternion);
@@ -45,12 +44,12 @@ function animate() {
   frames.forEach((frame, index) => { frame.visible = capturing && index === state.activeIndex; });
   if (!capturing) { renderer.render(scene, camera); return; }
 
-  const alignment = checkIfAimedAtTarget(state.activeIndex);
+  const aligned = checkIfAimedAtTarget(state.activeIndex);
   const rotationSinceLastFrame = measureRotationSinceLastFrame();
   const isStill = rotationSinceLastFrame < MOTION_STABILITY_THRESHOLD_DEGREES;
-  aimReticle.classList.toggle('aligned', alignment.aligned);
+  aimReticle.classList.toggle('aligned', aligned);
   const activeFrame = frames[state.activeIndex];
-  const frameColor = alignment.aligned ? COLOR_ALIGNED : COLOR_PENDING;
+  const frameColor = aligned ? COLOR_ALIGNED : COLOR_PENDING;
   activeFrame.userData.fillMaterial.color.copy(frameColor);
   activeFrame.userData.edgeMaterial.color.copy(frameColor);
 
@@ -78,7 +77,7 @@ function animate() {
   }
 
   // hold ring: fills in 1 s while aimed correctly and still, then the photo is taken
-  if (alignment.aligned && isStill) {
+  if (aligned && isStill) {
     // first frame of holding this target -> remember when holding started
     if (state.holdingTarget !== state.activeIndex) {
       state.holdingTarget = state.activeIndex; state.holdStartedAt = now;

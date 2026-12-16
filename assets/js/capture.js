@@ -46,7 +46,7 @@ async function capturePhoto(targetIndex) {
   const blob = await new Promise(resolve => captureCanvas.toBlob(resolve, 'image/jpeg', 0.95));
   capturedShots[targetIndex] = {
     blob, name: 'img_' + targetIndex.toString().padStart(2, '0') + '.jpg',
-    // target pose is exact (app only captures within 2.5°); raw sensor drifts badly
+    // target pose is exact (app only captures within 1°); raw sensor drifts badly
     orientation: { alpha: target.yaw, beta: target.pitch + 90, gamma: 0 },
   };
   state.captured.add(targetIndex);
