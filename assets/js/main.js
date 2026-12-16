@@ -29,7 +29,7 @@ function animate() {
 
   camera.quaternion.copy(renderQuaternion);
   camera.updateMatrixWorld(true);
-  // rotate the whole grid so box 0 faces the user's starting heading; then bake the matrix
+  // SET ONCE. rotate the whole grid so box 0 faces the user's starting heading; then bake the matrix
   if (state.baseYaw !== null) world.quaternion.setFromAxisAngle(UP_Y, -state.baseYaw * DEGREES_TO_RADIANS);
   world.updateMatrixWorld(true);
 
@@ -54,37 +54,50 @@ function animate() {
   activeFrame.userData.fillMaterial.color.copy(frameColor);
   activeFrame.userData.edgeMaterial.color.copy(frameColor);
 
-  const { yaw: currentYaw, pitch: currentPitch } = getCurrentYawAndPitch();
+  const currentDirection = getCurrentYawAndPitch();
+  const currentYaw = currentDirection.yaw;
+  const currentPitch = currentDirection.pitch;
   const target = targets[state.activeIndex];
   // shortest-angular distance to the target (yaw wraps to (-180, 180])
   const yawDifference = wrapToPlusMinus180(target.yaw - currentYaw);
   const pitchDifference = target.pitch - currentPitch;
   const viewWidth = stage.clientWidth, viewHeight = stage.clientHeight;
+  // if the target is within 6 degrees of center, hide the arrow; otherwise point it towards the target
   if (Math.abs(yawDifference) < 6 && Math.abs(pitchDifference) < 6) arrowElement.style.display = 'none';
   else {
+    // direction to the target on screen (minus because screen y grows downwards) (trig aplis)
     const arrowAngle = Math.atan2(-pitchDifference, yawDifference);
+    // the arrow moves on a circle around the center (where arrow will spawn on circle(thats in the middle))
     const arrowRadius = Math.min(viewWidth, viewHeight) * 0.38;
+    // place the arrow on that circle, on the side where the target is
     arrowElement.style.left = (viewWidth / 2 + Math.cos(arrowAngle) * arrowRadius) + 'px';
     arrowElement.style.top = (viewHeight / 2 + Math.sin(arrowAngle) * arrowRadius) + 'px';
+    // turn the arrow towards the target (+90 deg because the svg arrow points up)
     arrowElement.style.transform = `rotate(${arrowAngle + Math.PI / 2}rad)`;
     arrowElement.style.display = 'block';
   }
 
+  // hold ring: fills in 1 s while aimed correctly and still, then the photo is taken
   if (alignment.aligned && isStill) {
+    // first frame of holding this target -> remember when holding started
     if (state.holdingTarget !== state.activeIndex) {
       state.holdingTarget = state.activeIndex; state.holdStartedAt = now;
     }
+    // progress: 0 = just started, 1 = held for 1 s
     const progress = Math.min(1, (now - state.holdStartedAt) / HOLD_DURATION_MILLISECONDS);
     holdRing.classList.add('active');
+    // draw only the progress part of the circle line, the rest stays hidden
     holdProgress.style.strokeDasharray = HOLD_RING_CIRCUMFERENCE;
     holdProgress.style.strokeDashoffset = HOLD_RING_CIRCUMFERENCE * (1 - progress);
+    // held long enough -> reset the hold and take the photo
     if (progress >= 1) {
       state.holdStartedAt = 0; state.holdingTarget = -1;
-      state.previousMotionQuaternion = null;
+      state.previousMotionQuaternion = null; // next target starts its stillness check fresh
       holdRing.classList.remove('active');
       capturePhoto(state.activeIndex);
     }
   } else {
+    // aim lost or phone moved -> hide the ring, holding starts from 0 again
     state.holdStartedAt = 0; state.holdingTarget = -1;
     holdRing.classList.remove('active');
     holdProgress.style.strokeDashoffset = HOLD_RING_CIRCUMFERENCE;

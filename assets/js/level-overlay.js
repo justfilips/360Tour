@@ -4,11 +4,11 @@
 
 import {
   LEVEL_TOLERANCE_DEGREES, LEVEL_HOLD_DURATION_MILLISECONDS, LEVEL_TIMEOUT_MILLISECONDS,
-  RADIANS_TO_DEGREES,
+  getAnglesFromQuaternion,
 } from './config.js';
 import { state, phoneQuaternion } from './state.js';
 import { levelOverlay, levelStatusElement } from './elements.js';
-import { interpolateQuaternion, extractYawFromQuaternion } from './sensors.js';
+import { interpolateQuaternion } from './sensors.js';
 import { nextUncapturedIndex, setActiveTarget } from './alignment.js';
 
 // timestamp when the level overlay appeared (used for 5s timeout)
@@ -38,12 +38,9 @@ function updateLevelOverlay() {
   // +x = right, +y = up, +z = towards me, so -z = straight ahead
   // turning around x = pitch, around y = yaw, around z = roll
   // phoneQuaternion = how the phone is turned now (one axis + how many degrees, from the sensors)
-  // arrows glued to the phone: start with the arrow of an unturned phone,
-  // applyQuaternion turns it the same way the phone is turned
-  const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(phoneQuaternion);
-  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(phoneQuaternion);
-  const pitch = Math.asin(Math.max(-1, Math.min(1, forward.y))) * RADIANS_TO_DEGREES;
-  const roll = Math.atan2(up.x, Math.hypot(up.y, up.z)) * RADIANS_TO_DEGREES;
+  const angles = getAnglesFromQuaternion(phoneQuaternion);
+  const pitch = angles.pitch;
+  const roll = angles.roll;
   const isLevel = Math.abs(pitch) < LEVEL_TOLERANCE_DEGREES && Math.abs(roll) < LEVEL_TOLERANCE_DEGREES;
   const elapsedMilliseconds = performance.now() - levelPromptShownAt;
 
@@ -72,7 +69,7 @@ function confirmLevel() {
   if (!state.hasOrientation) { alert('Waiting for motion sensor.'); return; }
   // first time only: lock the current yaw as reference "forward" direction
   if (state.captured.size === 0) {
-    state.baseYaw = extractYawFromQuaternion(interpolateQuaternion(performance.now()));
+    state.baseYaw = getAnglesFromQuaternion(interpolateQuaternion(performance.now())).yaw;
   }
   levelSince = 0;
   // hide the level overlay, unhide capture UI

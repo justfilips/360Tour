@@ -33,15 +33,22 @@ export const TARGET_DISTANCE = 2;
 export const COLOR_PENDING = new THREE.Color(0xff3333);
 export const COLOR_ALIGNED = new THREE.Color(0x35e06a);
 
-// (yaw, pitch) to 3D direction vector. Used for placing target boxes and checking aim.
+// (x left right, y up/down, z ahead/backwards) (yaw, pitch) to 3D direction vector. Used for placing target boxes and checking aim.
 export function getDirectionFromAngles(yawDegrees, pitchDegrees, radius) {
-  const yawRadians = yawDegrees * DEGREES_TO_RADIANS;
-  const pitchRadians = pitchDegrees * DEGREES_TO_RADIANS;
-  return new THREE.Vector3(
-    Math.sin(yawRadians) * Math.cos(pitchRadians),
-    Math.sin(pitchRadians),
-    -Math.cos(yawRadians) * Math.cos(pitchRadians)
-  ).multiplyScalar(radius);
+  // start with the straight-ahead arrow and turn it up by pitch and right by yaw
+  const angles = new THREE.Euler(pitchDegrees * DEGREES_TO_RADIANS, -yawDegrees * DEGREES_TO_RADIANS, 0, 'YXZ');
+  return new THREE.Vector3(0, 0, -1).applyEuler(angles).multiplyScalar(radius);
+}
+
+// phone turn (quaternion) to yaw, pitch and roll in degrees
+// 'YXZ' = split the turn as yaw (around y) first, then pitch (around x), then roll (around z)
+export function getAnglesFromQuaternion(quaternion) {
+  const angles = new THREE.Euler().setFromQuaternion(quaternion, 'YXZ');
+  return {
+    yaw: -angles.y * RADIANS_TO_DEGREES, // minus: three.js turns left for +y, but our yaw is + to the right
+    pitch: angles.x * RADIANS_TO_DEGREES, // + = up
+    roll: angles.z * RADIANS_TO_DEGREES, // 0 = not tilted sideways
+  };
 }
 
 // Y axis - used for yaw rotations of the world group
