@@ -43,8 +43,8 @@ def view(name: str):
     return FileResponse(PAGES_DIR / "viewer.html")
 
 
-app.mount("/panoramas", StaticFiles(directory=RESULTS_DIR), name="panoramas")
-app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
+app.mount("/panoramas", StaticFiles(directory=RESULTS_DIR))
+app.mount("/assets", StaticFiles(directory=ASSETS_DIR))
 
 
 # input:  orientations form field, JSON text sent by capture.js
