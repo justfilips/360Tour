@@ -27,7 +27,7 @@
 <h2>Panoramas (<span id="panorama-count">...</span>)</h2>
 <table>
   <thead>
-    <tr><th>Created</th><th>Size</th><th></th></tr>
+    <tr><th>Created</th><th>Size</th><th></th><th></th></tr>
   </thead>
   <tbody id="panorama-rows"></tbody>
 </table>
@@ -89,7 +89,35 @@
     linkCell.appendChild(link);
     row.appendChild(linkCell);
 
+    const deleteCell = document.createElement('td');
+    const deleteButton = document.createElement('button');
+    deleteButton.textContent = 'Delete';
+    deleteButton.dataset.name = panorama.name; // the button remembers which panorama it deletes
+    deleteButton.addEventListener('click', deletePanorama);
+    deleteCell.appendChild(deleteButton);
+    row.appendChild(deleteCell);
+
     document.getElementById('panorama-rows').appendChild(row);
+  }
+
+  // asks first, then deletes the file on the server and removes its row
+  async function deletePanorama(event) {
+    const deleteButton = event.currentTarget; // the Delete button that was clicked
+    const name = deleteButton.dataset.name;
+    const row = deleteButton.closest('tr'); // the table row the button is in
+    if (!confirm('Delete this panorama? Its link will stop working. This cannot be undone.')) return;
+    const response = await fetch('/admin/panoramas/' + name, { method: 'DELETE' });
+    if (response.status === 401) {
+      window.location.href = '/admin/login';
+      return;
+    }
+    if (!response.ok) {
+      alert('Could not delete the panorama.');
+      return;
+    }
+    row.remove();
+    const countElement = document.getElementById('panorama-count');
+    countElement.textContent = Number(countElement.textContent) - 1; // e.g. "2" -> 1
   }
 
   async function showPanoramas() {

@@ -128,3 +128,40 @@ def test_panorama_list_is_empty_without_panoramas(client, monkeypatch, tmp_path)
     monkeypatch.setattr(main, "RESULTS_DIR", tmp_path)
     log_in(client, "right password")
     assert client.get("/admin/panoramas").json() == []
+
+
+def test_delete_needs_login(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "RESULTS_DIR", tmp_path)
+    make_panorama(tmp_path, "panorama_20261214_010623_270", 10)
+    response = client.delete("/admin/panoramas/panorama_20261214_010623_270")
+    assert response.status_code == 401
+    assert (tmp_path / "panorama_20261214_010623_270.jpg").is_file()
+
+
+def test_delete_removes_the_panorama(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "RESULTS_DIR", tmp_path)
+    make_panorama(tmp_path, "panorama_20261214_010623_270", 10)
+    make_panorama(tmp_path, "panorama_20261208_221349_348", 10)
+    log_in(client, "right password")
+    response = client.delete("/admin/panoramas/panorama_20261214_010623_270")
+    assert response.status_code == 200
+    assert not (tmp_path / "panorama_20261214_010623_270.jpg").exists()
+    assert (tmp_path / "panorama_20261208_221349_348.jpg").is_file()
+
+
+def test_delete_unknown_panorama_is_404(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "RESULTS_DIR", tmp_path)
+    log_in(client, "right password")
+    response = client.delete("/admin/panoramas/panorama_20990101_000000_000")
+    assert response.status_code == 404
+
+
+def test_delete_cannot_leave_the_results_folder(client, monkeypatch, tmp_path):
+    results_dir = tmp_path / "results"
+    results_dir.mkdir()
+    monkeypatch.setattr(main, "RESULTS_DIR", results_dir)
+    make_panorama(tmp_path, "secret", 10)
+    log_in(client, "right password")
+    response = client.delete("/admin/panoramas/..%5Csecret") #%5C = \, so the name is "..\secret"
+    assert response.status_code in (400, 404)
+    assert (tmp_path / "secret.jpg").is_file()

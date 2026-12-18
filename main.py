@@ -135,6 +135,23 @@ def admin_panoramas(admin_token: str | None = Cookie(None)):
     return JSONResponse(panoramas)
 
 
+# input:  name = "panorama_20261214_010623_270"
+# output: {"deleted": "panorama_20261214_010623_270"}
+#         or 401 if not logged in, 400 if the name points outside results, 404 if there is no such panorama
+@app.delete("/admin/panoramas/{name}")
+def admin_delete_panorama(name: str, admin_token: str | None = Cookie(None)):
+    check_admin(admin_token)
+    panorama_path = RESULTS_DIR / f"{name}.jpg"
+    #resolve() = full real path with every ".." worked out,
+    if panorama_path.resolve().parent != RESULTS_DIR.resolve():
+        raise HTTPException(400, "Not a panorama name")
+    if not panorama_path.is_file():
+        raise HTTPException(404, "No such panorama")
+    panorama_path.unlink() #unlink = delete the file
+    logging.info("[ADMIN] deleted %s", panorama_path.name)
+    return JSONResponse({"deleted": name})
+
+
 app.mount("/panoramas", StaticFiles(directory=RESULTS_DIR))
 app.mount("/assets", StaticFiles(directory=ASSETS_DIR))
 
