@@ -1,6 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
+import hugin_stitch
+import jobs
 import main
 
 
@@ -13,6 +15,10 @@ def client(monkeypatch):
 
 def log_in(client, password):
     return client.post("/admin/login", data={"password": password}, follow_redirects=False)
+
+
+def nona_missing():
+    return ["nona"]
 
 
 def test_admin_page_sends_to_login_without_logging_in(client):
@@ -64,3 +70,31 @@ def test_logout_closes_admin_page(client):
     client.cookies.set("admin_token", old_token)
     response = client.get("/admin", follow_redirects=False)
     assert response.headers["location"] == "/admin/login"
+
+
+def test_status_needs_login(client):
+    response = client.get("/admin/status")
+    assert response.status_code == 401
+
+
+def test_status_shows_tools_jobs_and_disk(client, monkeypatch):
+    monkeypatch.setattr(hugin_stitch, "find_missing_tools", nona_missing)
+    monkeypatch.setattr(hugin_stitch, "current_step", "3/9 cpfind")
+    monkeypatch.setattr(jobs, "all_jobs", {"a": {"status": "running"},
+                                           "b": {"status": "done"},
+                                           "c": {"status": "failed"}})
+    log_in(client, "right password")
+    status = client.get("/admin/status").json()
+    assert status["server_started"] == main.SERVER_STARTED
+    assert status["missing_tools"] == ["nona"]
+    assert status["jobs"] == {"queued": 0, "running": 1, "done": 1, "failed": 1}
+    assert status["current_step"] == "3/9 cpfind"
+    assert status["free_disk_gb"] > 0
+
+
+def test_status_hides_last_step_when_nothing_runs(client, monkeypatch):
+    monkeypatch.setattr(hugin_stitch, "current_step", "9/9 enblend")
+    monkeypatch.setattr(jobs, "all_jobs", {"a": {"status": "done"}})
+    log_in(client, "right password")
+    status = client.get("/admin/status").json()
+    assert status["current_step"] is None

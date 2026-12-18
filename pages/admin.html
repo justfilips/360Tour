@@ -18,6 +18,11 @@
     background: #fdf6ec; border: 2px solid #14110e; border-radius: 999px;
     box-shadow: 3px 3px 0 #14110e; cursor: pointer;
   }
+  h2 { margin: 28px 0 10px; font-size: 18px; font-weight: 900; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 0; }
+  dt { font-weight: 700; }
+  dd { margin: 0; }
+  .problem { color: #ff5c4d; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -29,5 +34,46 @@
   </form>
 </header>
 
+<h2>Server</h2>
+<dl>
+  <dt>Running since</dt><dd id="server-started">...</dd>
+  <dt>Hugin tools</dt><dd id="hugin-tools">...</dd>
+  <dt>Jobs</dt><dd id="job-counts">...</dd>
+  <dt>Free disk space</dt><dd id="free-disk">...</dd>
+</dl>
+
+<script>
+  async function showServerStatus() {
+    const response = await fetch('/admin/status');
+    if (response.status === 401) {
+      // logged out, e.g. the server restarted and forgot all logins
+      window.location.href = '/admin/login';
+      return;
+    }
+    const status = await response.json();
+
+    document.getElementById('server-started').textContent = status.server_started;
+
+    const toolsElement = document.getElementById('hugin-tools');
+    if (status.missing_tools.length === 0) {
+      toolsElement.textContent = 'All installed';
+    } else {
+      toolsElement.textContent = 'Missing: ' + status.missing_tools.join(', '); // ["nona", "enblend"] -> "nona, enblend"
+      toolsElement.className = 'problem';
+    }
+
+    let runningText = status.jobs.running;
+    if (status.current_step !== null) {
+      runningText = runningText + ' (' + status.current_step + ')'; // e.g. "1 (3/9 cpfind)"
+    }
+    document.getElementById('job-counts').textContent =
+      'Waiting ' + status.jobs.queued + ', running ' + runningText +
+      ', done ' + status.jobs.done + ', failed ' + status.jobs.failed;
+
+    document.getElementById('free-disk').textContent = status.free_disk_gb + ' GB';
+  }
+
+  showServerStatus();
+</script>
 </body>
 </html>

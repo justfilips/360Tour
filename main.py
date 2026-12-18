@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import secrets
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from fastapi import Cookie, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+import hugin_stitch
 import jobs
 
 logging.basicConfig(level=logging.INFO,
@@ -31,6 +33,8 @@ RESULTS_DIR.mkdir(exist_ok=True)
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 #keys of logged in admins, e.g. {"3f9a1c...e07b"}, in memory, so after a restart everyone logs in again
 admin_tokens = set()
+#when this server started, e.g. "2026-12-18 21:40:05", jobs from before this time are lost
+SERVER_STARTED = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
 @app.get("/")
@@ -87,6 +91,26 @@ def admin_page(admin_token: str | None = Cookie(None)):
     if not is_admin(admin_token):
         return RedirectResponse("/admin/login", status_code=303)
     return FileResponse(PAGES_DIR / "admin.html")
+
+
+# output: e.g. {"server_started": "2026-12-18 21:40:05", "missing_tools": [],
+#         "jobs": {"queued": 0, "running": 1, "done": 5, "failed": 0}, "current_step": "3/9 cpfind",
+#         "free_disk_gb": 120.4}
+#         or 401 if not logged in
+@app.get("/admin/status")
+def admin_status(admin_token: str | None = Cookie(None)):
+    if not is_admin(admin_token):
+        raise HTTPException(401, "Not logged in")
+    job_counts = jobs.count_jobs()
+    current_step = hugin_stitch.current_step
+    if job_counts["running"] == 0:
+        current_step = None #current_step still holds the last job's final step after it ends
+    free_bytes = shutil.disk_usage(RESULTS_DIR).free
+    return JSONResponse({"server_started": SERVER_STARTED,
+                         "missing_tools": hugin_stitch.find_missing_tools(),
+                         "jobs": job_counts,
+                         "current_step": current_step,
+                         "free_disk_gb": round(free_bytes / 1e9, 1)}) #1e9 bytes = 1 GB
 
 
 app.mount("/panoramas", StaticFiles(directory=RESULTS_DIR))

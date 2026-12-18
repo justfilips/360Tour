@@ -114,3 +114,10 @@ def test_jobs_run_one_at_a_time_in_order(tmp_path, monkeypatch):
 
 def test_unknown_job_is_none():
     assert jobs.get_job("does-not-exist") is None
+
+
+def test_count_jobs(monkeypatch):
+    monkeypatch.setattr(jobs, "all_jobs", {"a": {"status": "queued"},
+                                           "b": {"status": "done"},
+                                           "c": {"status": "done"}})
+    assert jobs.count_jobs() == {"queued": 1, "running": 0, "done": 2, "failed": 0}

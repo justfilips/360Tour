@@ -55,6 +55,15 @@ def get_job(job_id):
     return job
 
 
+
+# output: how many jobs have each status, e.g. {"queued": 1, "running": 1, "done": 5, "failed": 0}
+def count_jobs():
+    counts = {"queued": 0, "running": 0, "done": 0, "failed": 0}
+    for job in list(all_jobs.values()): #list() = copy, so a new job added meanwhile can't break the loop
+        counts[job["status"]] += 1
+    return counts
+
+
 # input: job_id = "9f86d081884c4d65a1b2c3d4e5f60718", changes = {"status": "running"}
 # output: none, replaces the job with an updated copy
 # (one assignment, so get_job() never sees a half-updated job,
