@@ -9,6 +9,7 @@ from hugin_stitch import (
     apply_priors,
     check_tools,
     count_cps,
+    find_missing_tools,
     flatten,
     nadir_mask_polygon,
     orientations_to_priors,
@@ -101,3 +102,14 @@ def test_flatten_turns_transparent_areas_black(tmp_path):
     flatten(tmp_path / "in.tif", tmp_path / "out.jpg", quality=90, max_width=8192)
     with Image.open(tmp_path / "out.jpg") as out:
         assert max(out.getpixel((100, 50))) < 10
+
+
+def only_enblend_missing(tool):
+    if tool == "enblend":
+        return None
+    return "/bin/" + tool
+
+
+def test_find_missing_tools(monkeypatch):
+    monkeypatch.setattr(hugin_stitch.shutil, "which", only_enblend_missing)
+    assert find_missing_tools() == ["enblend"]

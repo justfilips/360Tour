@@ -47,13 +47,17 @@ TOOLS = ["pto_gen", "pto_var", "cpfind", "cpclean", "linefind",
 current_step = None #which tool is running right now, jobs.py reads this
 
 
-# input:  none
-# output: none, but raises RuntimeError if any tool missing on PATH
-def check_tools():
+# output: names of the tools that are not installed, e.g. ["nona", "enblend"], [] if all are there
+def find_missing_tools():
     missing = []
     for t in TOOLS:
-        if shutil.which(t) is None:
+        if shutil.which(t) is None: #which = where the program is, None if it is not installed
             missing.append(t)
+    return missing
+
+
+def check_tools():
+    missing = find_missing_tools()
     if missing:
         raise RuntimeError("Missing: " + ", ".join(missing))
 

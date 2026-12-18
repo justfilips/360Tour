@@ -1,0 +1,40 @@
+/* both admin pages */
+body {
+  margin: 0;
+  background: #fdf6ec; color: #14110e;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+h1 { margin: 0; font-size: 26px; font-weight: 900; }
+button {
+  padding: 8px 18px; font-size: 13px; font-weight: 900; color: #14110e;
+  background: #fdf6ec; border: 2px solid #14110e; border-radius: 999px;
+  box-shadow: 3px 3px 0 #14110e; cursor: pointer;
+}
+.problem { color: #ff5c4d; font-weight: 700; }
+
+/* login page */
+.login-page {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+}
+.login-page form { display: flex; flex-direction: column; gap: 14px; width: 280px; }
+.login-page h1 { margin-bottom: 6px; }
+.login-page p { margin: 0; }
+.login-page input {
+  padding: 10px 14px; font-size: 16px;
+  border: 2px solid #14110e; border-radius: 10px; background: #fff;
+}
+.login-page button { padding: 10px 20px; font-size: 15px; background: #ffc61a; }
+
+/* admin page */
+.admin-page { padding: 24px; }
+header { display: flex; align-items: center; justify-content: space-between; }
+h2 { margin: 28px 0 10px; font-size: 18px; font-weight: 900; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 0; }
+dt { font-weight: 700; }
+dd { margin: 0; }
+table { border-collapse: collapse; }
+th, td { padding: 6px 20px 6px 0; text-align: left; }
+th { font-weight: 700; border-bottom: 2px solid #14110e; }
+td { border-bottom: 1px solid rgba(20, 17, 14, 0.15); }
+a { color: #14110e; font-weight: 700; }
