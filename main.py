@@ -1,10 +1,12 @@
 import datetime
 import json
 import logging
+import os
+import secrets
 import tempfile
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Cookie, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -25,6 +27,11 @@ PAGES_DIR = BASE_DIR / "pages"
 RESULTS_DIR = BASE_DIR / "results"
 RESULTS_DIR.mkdir(exist_ok=True)
 
+#set before starting the server, e.g. $env:ADMIN_PASSWORD = "kalns123", not set -> "" and nobody can log in
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+#keys of logged in admins, e.g. {"3f9a1c...e07b"}, in memory, so after a restart everyone logs in again
+admin_tokens = set()
+
 
 @app.get("/")
 def landing():
@@ -41,6 +48,45 @@ def view(name: str):
     if not (RESULTS_DIR / f"{name}.jpg").is_file():
         return RedirectResponse("/", status_code=303)
     return FileResponse(PAGES_DIR / "viewer.html")
+
+
+#admin_token = key from the browser's cookie, None if the browser has no such cookie
+def is_admin(admin_token):
+    return admin_token is not None and admin_token in admin_tokens
+
+
+@app.get("/admin/login")
+def admin_login_page():
+    return FileResponse(PAGES_DIR / "admin-login.html")
+
+
+@app.post("/admin/login")
+def admin_login(password: str = Form("")):
+    #compare_digest takes the same time for every wrong password, so the time can't hint how much of it was right
+    if ADMIN_PASSWORD == "" or not secrets.compare_digest(password.encode(), ADMIN_PASSWORD.encode()):
+        return RedirectResponse("/admin/login?wrong=1", status_code=303) #login page shows "Wrong password"
+    admin_token = secrets.token_hex(32) #64 random characters, nobody can guess it
+    admin_tokens.add(admin_token)
+    response = RedirectResponse("/admin", status_code=303)
+    #browser keeps the key and sends it back with every request,
+    #httponly = javascript can't read it, secure = only sent over https, samesite = other sites can't send it
+    response.set_cookie("admin_token", admin_token, httponly=True, secure=True, samesite="strict")
+    return response
+
+
+@app.post("/admin/logout")
+def admin_logout(admin_token: str | None = Cookie(None)):
+    admin_tokens.discard(admin_token) #discard = remove if it's there, no error if it isn't
+    response = RedirectResponse("/admin/login", status_code=303)
+    response.delete_cookie("admin_token")
+    return response
+
+
+@app.get("/admin")
+def admin_page(admin_token: str | None = Cookie(None)):
+    if not is_admin(admin_token):
+        return RedirectResponse("/admin/login", status_code=303)
+    return FileResponse(PAGES_DIR / "admin.html")
 
 
 app.mount("/panoramas", StaticFiles(directory=RESULTS_DIR))

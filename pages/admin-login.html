@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Admin login</title>
+<style>
+  body {
+    margin: 0; min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: #fdf6ec; color: #14110e;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  form { display: flex; flex-direction: column; gap: 14px; width: 280px; }
+  h1 { margin: 0 0 6px; font-size: 26px; font-weight: 900; }
+  input {
+    padding: 10px 14px; font-size: 16px;
+    border: 2px solid #14110e; border-radius: 10px; background: #fff;
+  }
+  button {
+    padding: 10px 20px; font-size: 15px; font-weight: 900; color: #14110e;
+    background: #ffc61a; border: 2px solid #14110e; border-radius: 999px;
+    box-shadow: 3px 3px 0 #14110e; cursor: pointer;
+  }
+  #wrong-password { margin: 0; color: #ff5c4d; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<form method="post" action="/admin/login">
+  <h1>Admin</h1>
+  <input type="password" name="password" placeholder="Password" autocomplete="current-password" required autofocus>
+  <button type="submit">Log in</button>
+  <p id="wrong-password" hidden>Wrong password</p>
+</form>
+
+<script>
+  // the server sends back to /admin/login?wrong=1 after a wrong password
+  if (window.location.search.includes('wrong')) {
+    document.getElementById('wrong-password').hidden = false;
+  }
+</script>
+</body>
+</html>
