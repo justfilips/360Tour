@@ -217,6 +217,6 @@ retryUploadButton.addEventListener('click', uploadAndShowResult);
 const savedJobId = localStorage.getItem('lastJobId');
 if (savedJobId !== null) {
   introScreen.style.display = 'none';
-  showLoadingScreen('Checking your panorama...');
+  showLoadingScreen('Building your panorama...');
   waitForJob(savedJobId);
 }

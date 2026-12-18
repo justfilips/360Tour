@@ -98,7 +98,7 @@ def orientations_to_priors(orientations):
             out.append(None)
             continue
         yaw = float(o["alpha"])
-        pitch = float(o["beta"]) - 90.0    # beta=0 (flat) -> pitch=-90 (down)
+        pitch = float(o["beta"]) - 90.0    # beta=0(what browser sends) (flat) -> pitch=-90 (down)
         out.append((yaw % 360.0, pitch, 0.0))
     return out
 
@@ -119,6 +119,7 @@ def apply_priors(pto_in, pto_out, priors):
         if o is None:
             continue
         yaw, pitch, roll = o
+        #:.4f = write the number with exactly 4 decimals, "y3=60.0000"
         a.append(f"y{i}={yaw:.4f}")
         a.append(f"p{i}={pitch:.4f}")
         a.append(f"r{i}={roll:.4f}")
@@ -149,7 +150,7 @@ def count_cps(path):
 #         polygon   = list of (x, y) pixel coords in that image
 # output: .pto file updated with a "k" line after the img_idx-th "i" line
 def add_exclude_mask(pto_path, img_idx, polygon):
-    """Inject a Hugin exclude mask ('k' line) for one image."""
+    #Inject a Hugin exclude mask ('k' line) for one image
     parts = []
     for x, y in polygon:
         parts.append(f"{int(x)} {int(y)}")
@@ -179,7 +180,7 @@ def add_exclude_mask(pto_path, img_idx, polygon):
 # input:  w, h = image dimensions in pixels
 # output: list of (x, y) points, rectangle covering bottom-centre
 def nadir_mask_polygon(w, h):
-    """Rectangle covering bottom-centre of nadir frame (legs/feet)."""
+    #Rectangle covering bottom-centre of nadir frame (legs/feet)
     return [
         (int(w * 0.20), int(h * 0.62)), #top left
         (int(w * 0.80), int(h * 0.62)), #top right
@@ -278,6 +279,7 @@ def stitch_hugin(image_paths, output_jpeg, orientations=None,
         p2 = tmp / "project_2_cp.pto"
         cp_ok = True
         try:
+            # --multirow = treat the 3 rows of images as separate panoramas, so cpfind can find matches between rows
             run(["cpfind", "--multirow", "-o", p2, p1],
                 tmp, "3/9 cpfind", timeout=1800)
         except RuntimeError as e:
@@ -303,17 +305,26 @@ def stitch_hugin(image_paths, output_jpeg, orientations=None,
 
         # --- step 5.5: bridge featureless gaps with synthetic CPs ---
         p4b = tmp / "project_4b_geocps.pto"
+        #-e = add points to every overlapping pair that has none (e.g. plain ceiling + each upper photo),
+        #without -e it would only add points to a specific photo that has zero points with all its neighbours
         run(["geocpset", "-e", "-o", p4b, p4], tmp, "5.5/9 geocpset")
         logger.info("[geocpset] %d -> %d control points",
                     count_cps(p4), count_cps(p4b))
 
         # --- step 6/9: solve camera positions/orientations ---
         p5 = tmp / "project_5_opt.pto"
+        #-a = turn each photo (yaw, pitch, roll) until the control points match
+        #-m = even out brightness and colour between photos
+        #-l = turn the whole panorama so the horizon is level
         run(["autooptimiser", "-a", "-m", "-l", "-o", p5, p4b],
             tmp, "6/9 autooptimiser")
 
         # --- step 7/9: set 360x180 equirectangular projection ---
         pfin = tmp / "project_final.pto"
+        #--projection=2 = equirectangular, the flat 2:1 picture of the whole sphere
+        #--fov=360x180 = panorama covers 360 degrees left to right and 180 degrees floor to ceiling
+        #--canvas=AUTO = hugin picks the panorama size from the photo resolution, e.g. 10000x5000
+        #-o pfin = write the result to pfin, p5 = the project file from autooptimiser
         run(["pano_modify", "--projection=2", "--fov=360x180",
              "--canvas=AUTO", "-o", pfin, p5],
             tmp, "7/9 pano_modify")
@@ -324,9 +335,13 @@ def stitch_hugin(image_paths, output_jpeg, orientations=None,
         add_exclude_mask(pfin, NADIR_IDX, nadir_mask_polygon(w, h))
 
         # --- step 8/9: remap each image into pano projection (TIFFs)  with hard edges where its photo ends ---
+        #-m TIFF_m = write one TIFF file per photo, each the full panorama size, transparent where the photo is not
+        #-o remapped = file names start with "remapped": remapped0000.tif, remapped0001.tif ... remapped0021.tif
         run(["nona", "-m", "TIFF_m", "-o", "remapped", pfin],
             tmp, "8/9 nona")
+        #list of those files in order, both .tif and .TIF in case the ending is in capitals
         remapped = sorted(tmp.glob("remapped*.tif")) + sorted(tmp.glob("remapped*.TIF"))
+        #empty list = nona made nothing, so stop here and the job becomes "failed"
         if not remapped:
             raise RuntimeError("nona produced no TIFFs")
         logger.info("[nona] %d TIFFs", len(remapped))
