@@ -1,0 +1,57 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; height: 100%; overflow: hidden;
+  background: #0a0f1a; color: #fff;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+#topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px;
+  background: rgba(253,246,236,0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 2.5px solid #14110e;
+  pointer-events: none;
+}
+#topbar > * { pointer-events: auto; }
+#photo-title {
+  font-size: 17px; font-weight: 900; letter-spacing: -0.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55vw;
+  color: #14110e;
+}
+.btn-share {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 20px; font-size: 13px; font-weight: 900; color: #14110e;
+  background: #ffc61a; border: 2px solid #14110e; border-radius: 999px;
+  cursor: pointer; box-shadow: 3px 3px 0 #14110e;
+  transition: all 0.15s ease; white-space: nowrap;
+}
+.btn-share:hover { transform: translate(1px,1px); box-shadow: 1px 1px 0 #14110e; }
+.btn-share.copied { background: #2ec27e; color: #fff; }
+
+#pano { width: 100vw; height: 100vh; }
+
+#back-link {
+  position: fixed; bottom: 18px; left: 18px; z-index: 100;
+  font-size: 13px; font-weight: 900; color: #14110e; text-decoration: none;
+  background: #fdf6ec; border: 2px solid #14110e;
+  padding: 8px 18px; border-radius: 999px;
+  box-shadow: 3px 3px 0 #14110e;
+  transition: all 0.15s ease;
+}
+#back-link:hover { transform: translate(1px,1px); box-shadow: 1px 1px 0 #14110e; }
+
+#state-msg {
+  position: fixed; inset: 0; z-index: 90;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; text-align: center; padding: 30px;
+  background: #fdf6ec;
+}
+#state-msg .spinner {
+  width: 34px; height: 34px; border: 3px solid rgba(20,17,14,0.15);
+  border-top-color: #ff5c4d; border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#state-msg.error { color: #ff5c4d; }
