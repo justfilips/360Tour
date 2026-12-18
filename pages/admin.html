@@ -24,15 +24,29 @@
   <dt>Free disk space</dt><dd id="free-disk">...</dd>
 </dl>
 
+<h2>Panoramas (<span id="panorama-count">...</span>)</h2>
+<table>
+  <thead>
+    <tr><th>Created</th><th>Size</th><th></th></tr>
+  </thead>
+  <tbody id="panorama-rows"></tbody>
+</table>
+
 <script>
-  async function showServerStatus() {
-    const response = await fetch('/admin/status');
+  // asks the server for admin data, e.g. '/admin/status', returns null if logged out
+  async function loadAdminData(url) {
+    const response = await fetch(url);
     if (response.status === 401) {
       // logged out, e.g. the server restarted and forgot all logins
       window.location.href = '/admin/login';
-      return;
+      return null;
     }
-    const status = await response.json();
+    return response.json();
+  }
+
+  async function showServerStatus() {
+    const status = await loadAdminData('/admin/status');
+    if (status === null) return;
 
     document.getElementById('server-started').textContent = status.server_started;
 
@@ -55,7 +69,40 @@
     document.getElementById('free-disk').textContent = status.free_disk_gb + ' GB';
   }
 
+  // one table row: created time, size and a link to the viewer
+  function addPanoramaRow(panorama) {
+    const row = document.createElement('tr');
+
+    const createdCell = document.createElement('td');
+    createdCell.textContent = panorama.created;
+    row.appendChild(createdCell);
+
+    const sizeCell = document.createElement('td');
+    sizeCell.textContent = panorama.size_mb + ' MB';
+    row.appendChild(sizeCell);
+
+    const linkCell = document.createElement('td');
+    const link = document.createElement('a');
+    link.href = '/view/' + panorama.name; // e.g. /view/panorama_20261214_010623_270
+    link.textContent = 'Open';
+    link.target = '_blank'; // new tab, so the admin page stays open
+    linkCell.appendChild(link);
+    row.appendChild(linkCell);
+
+    document.getElementById('panorama-rows').appendChild(row);
+  }
+
+  async function showPanoramas() {
+    const panoramas = await loadAdminData('/admin/panoramas');
+    if (panoramas === null) return;
+    document.getElementById('panorama-count').textContent = panoramas.length;
+    for (const panorama of panoramas) {
+      addPanoramaRow(panorama);
+    }
+  }
+
   showServerStatus();
+  showPanoramas();
 </script>
 </body>
 </html>

@@ -98,3 +98,33 @@ def test_status_hides_last_step_when_nothing_runs(client, monkeypatch):
     log_in(client, "right password")
     status = client.get("/admin/status").json()
     assert status["current_step"] is None
+
+
+def make_panorama(folder, name, size_bytes):
+    panorama_path = folder / (name + ".jpg")
+    panorama_path.write_bytes(b"x" * size_bytes)
+
+
+def test_panorama_list_needs_login(client):
+    response = client.get("/admin/panoramas")
+    assert response.status_code == 401
+
+
+def test_panorama_list_is_newest_first(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "RESULTS_DIR", tmp_path)
+    make_panorama(tmp_path, "panorama_20261208_221349_348", 2_500_000)
+    make_panorama(tmp_path, "panorama_20261214_010623_270", 7_500_000)
+    (tmp_path / "notes.txt").write_text("not a panorama")
+    log_in(client, "right password")
+    panoramas = client.get("/admin/panoramas").json()
+    assert len(panoramas) == 2
+    assert panoramas[0]["name"] == "panorama_20261214_010623_270"
+    assert panoramas[1]["name"] == "panorama_20261208_221349_348"
+    assert panoramas[0]["size_mb"] == 7.5
+    assert panoramas[1]["size_mb"] == 2.5
+
+
+def test_panorama_list_is_empty_without_panoramas(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "RESULTS_DIR", tmp_path)
+    log_in(client, "right password")
+    assert client.get("/admin/panoramas").json() == []

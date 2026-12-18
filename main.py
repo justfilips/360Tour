@@ -93,14 +93,19 @@ def admin_page(admin_token: str | None = Cookie(None)):
     return FileResponse(PAGES_DIR / "admin.html")
 
 
+#for the admin data routes: stops the request with 401 if the browser is not logged in
+def check_admin(admin_token):
+    if not is_admin(admin_token):
+        raise HTTPException(401, "Not logged in")
+
+
 # output: e.g. {"server_started": "2026-12-18 21:40:05", "missing_tools": [],
 #         "jobs": {"queued": 0, "running": 1, "done": 5, "failed": 0}, "current_step": "3/9 cpfind",
 #         "free_disk_gb": 120.4}
 #         or 401 if not logged in
 @app.get("/admin/status")
 def admin_status(admin_token: str | None = Cookie(None)):
-    if not is_admin(admin_token):
-        raise HTTPException(401, "Not logged in")
+    check_admin(admin_token)
     job_counts = jobs.count_jobs()
     current_step = hugin_stitch.current_step
     if job_counts["running"] == 0:
@@ -111,6 +116,23 @@ def admin_status(admin_token: str | None = Cookie(None)):
                          "jobs": job_counts,
                          "current_step": current_step,
                          "free_disk_gb": round(free_bytes / 1e9, 1)}) #1e9 bytes = 1 GB
+
+
+# output: e.g. [{"name": "panorama_20261214_010623_270", "created": "2026-12-14 01:06:23", "size_mb": 7.5}, ...]
+#         newest first, or 401 if not logged in
+@app.get("/admin/panoramas")
+def admin_panoramas(admin_token: str | None = Cookie(None)):
+    check_admin(admin_token)
+    #names have the upload time in them (panorama_20261214_...), so sorting by name = by time, reverse = newest first
+    panorama_paths = sorted(RESULTS_DIR.glob("*.jpg"), reverse=True)
+    panoramas = []
+    for panorama_path in panorama_paths:
+        file_info = panorama_path.stat() #size and times of the file
+        created = datetime.datetime.fromtimestamp(file_info.st_mtime) #st_mtime = when the file was last written
+        panoramas.append({"name": panorama_path.stem, #stem = file name without .jpg
+                          "created": created.strftime("%Y-%m-%d %H:%M:%S"),
+                          "size_mb": round(file_info.st_size / 1e6, 1)}) #1e6 bytes = 1 MB
+    return JSONResponse(panoramas)
 
 
 app.mount("/panoramas", StaticFiles(directory=RESULTS_DIR))
