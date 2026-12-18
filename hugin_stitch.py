@@ -262,12 +262,12 @@ def stitch_hugin(image_paths, output_jpeg, orientations=None,
     tmp = Path(tempfile.mkdtemp(prefix="hugin_min_"))
     try:
         # --- step 1/9: build initial .pto from images ---
-        p0 = tmp / "project_0.pto"
-        cmd = ["pto_gen", "-o", p0]
+        p0 = tmp / "project_0.pto" #path of the project file pto_gen will create
+        cmd = ["pto_gen", "-o", p0] #-o = output, write the result to p0
         if input_fov is not None:
             cmd.append("--fov")
             cmd.append(str(input_fov))
-        cmd.extend(paths)
+        cmd.extend(paths) #adds the 22 photo paths one by one to the end of cmd
         run(cmd, tmp, "1/9 pto_gen")
 
         # --- step 2/9: inject orientation priors ---

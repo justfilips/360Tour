@@ -104,9 +104,12 @@ def stitch_endpoint(
 
     print(f"[STITCH] {len(files)} files, fov={input_fov}, cam='{cam_label}'", flush=True)
 
+    #date and time now, e.g. "20261210_141500_123456", [:-3] cuts microseconds to milliseconds -> "20261210_141500_123"
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
+    #where the finished panorama will be saved, e.g. results/panorama_20261210_141500_123.jpg
     out_jpg = RESULTS_DIR / f"panorama_{timestamp}.jpg"
 
+    # each job holds the paths to the uploaded images, the orientations, the fov, the output path and the upload dir
     job_id = jobs.add_job({"paths": paths, "orientations": orients, "fov": input_fov,
                            "canvas_width": CANVAS_WIDTH, "out_jpg": out_jpg, "upload_dir": upload_dir})
     return JSONResponse({"job_id": job_id}, status_code=202) #202 = accepted, the stitch runs later in jobs.py

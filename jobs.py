@@ -34,6 +34,8 @@ def add_job(data):
     job_id = uuid.uuid4().hex #32 random characters, nobody can guess someone else's job
     all_jobs[job_id] = {"status": "queued", "step": None, "progress": 0,
                         "view_url": None, "panorama_url": None, "error": None}
+    #add this job to the worker's to-do list: when the worker is free, it runs run_job(job_id, data)
+    #this line does not wait for the stitch, so the phone gets its job id right away
     worker.submit(run_job, job_id, data)
     return job_id
 
@@ -56,7 +58,7 @@ def get_job(job_id):
 # input: job_id = "9f86d081884c4d65a1b2c3d4e5f60718", changes = {"status": "running"}
 # output: none, replaces the job with an updated copy
 # (one assignment, so get_job() never sees a half-updated job,
-# e.g. status "done" but view_url still None, because the phone asks from another thread)
+# e.g. status "done" but view_url still None)
 def update_job(job_id, changes):
     new_job = dict(all_jobs[job_id])
     new_job.update(changes)
@@ -77,7 +79,7 @@ def run_job(job_id, data):
     except Exception as e:
         logger.exception("[job %s] failed", job_id)
         error = str(e)
-    shutil.rmtree(data["upload_dir"], ignore_errors=True)
+    shutil.rmtree(data["upload_dir"], ignore_errors=True) # deletes temp folder
 
     if error is None:
         out_jpg = data["out_jpg"]
