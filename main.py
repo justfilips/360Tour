@@ -157,7 +157,7 @@ app.mount("/assets", StaticFiles(directory=ASSETS_DIR))
 
 
 # input:  orientations form field, JSON text sent by capture.js
-# output: list of 22 dicts {"alpha", "beta", "gamma"}, one per photo
+# output: list of 22 dicts {"yaw", "pitch"}, one per photo
 #         or raises HTTPException 400 if the text is anything else
 def parse_orientations(text):
     try:
@@ -170,11 +170,11 @@ def parse_orientations(text):
         raise HTTPException(400, f"Expected {EXPECTED_SHOTS} orientations, got {len(orientations)}")
     for index, orientation in enumerate(orientations):
         if not isinstance(orientation, dict):
-            raise HTTPException(400, f"Orientation {index} needs numeric alpha, beta and gamma")
-        for key in ["alpha", "beta", "gamma"]:
+            raise HTTPException(400, f"Orientation {index} needs numeric yaw and pitch")
+        for key in ["yaw", "pitch"]:
             value = orientation.get(key)
             if not isinstance(value, (int, float)):
-                raise HTTPException(400, f"Orientation {index} needs numeric alpha, beta and gamma")
+                raise HTTPException(400, f"Orientation {index} needs numeric yaw and pitch")
     return orientations
 
 
