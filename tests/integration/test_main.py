@@ -49,7 +49,7 @@ def shots(count):
 
 
 def orientations(count=22):
-    return [{"alpha": i * 45, "beta": 90, "gamma": 0} for i in range(count)]
+    return [{"yaw": i * 45, "pitch": 0} for i in range(count)]
 
 
 def form(orientations_json=None, fov="65.5"):
@@ -108,24 +108,24 @@ def test_stitch_job_saves_photo_and_opens_viewer(client, fake_stitch, tmp_path):
     assert "Your 360 photo" in viewer.text
 
 
-def without_gamma():
+def without_pitch():
     data = orientations()
-    del data[5]["gamma"]
+    del data[5]["pitch"]
     return json.dumps(data)
 
 
 def with_value(value):
     data = orientations()
-    data[3]["beta"] = value
+    data[3]["pitch"] = value
     return json.dumps(data)
 
 
 @pytest.mark.parametrize("data, message", [
     (form(orientations_json="not json"), "not valid JSON"),
-    (form(orientations_json='{"alpha": 0}'), "must be a JSON list"),
+    (form(orientations_json='{"yaw": 0}'), "must be a JSON list"),
     (form(orientations_json=json.dumps(orientations(21))), "Expected 22 orientations, got 21"),
     (form(orientations_json=json.dumps([None] * 22)), "Orientation 0"),
-    (form(orientations_json=without_gamma()), "Orientation 5"),
+    (form(orientations_json=without_pitch()), "Orientation 5"),
     (form(orientations_json=with_value("90")), "Orientation 3"),
     (form(orientations_json=with_value(None)), "Orientation 3"),
     ({"fov": "65.5"}, "Expected 22 orientations, got 0"),

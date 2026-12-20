@@ -20,9 +20,9 @@ PTO = ("p f2 w8192 h4096 v360\ni w3000 h4000 n\"a.jpg\"\ni w3000 h4000 n\"b.jpg\
        "c n0 N1 x1 y1 X2 Y2\nc n0 N1 x3 y3 X4 Y4\n")
 
 
-def test_orientations_to_priors_converts_browser_angles():
-    priors = orientations_to_priors([{"alpha": 370, "beta": 90, "gamma": 5}, None,
-                                     {"alpha": 45, "beta": 0, "gamma": 0}])
+def test_orientations_to_priors_reads_target_angles():
+    priors = orientations_to_priors([{"yaw": 370, "pitch": 0}, None,
+                                     {"yaw": 45, "pitch": -90}])
     assert priors == [(10.0, 0.0, 0.0), None, (45.0, -90.0, 0.0)]
 
 

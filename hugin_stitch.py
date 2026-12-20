@@ -87,7 +87,7 @@ def run(args, cwd, step, timeout=3600):
     return p
 
 # input:  list of dicts (one per image), each entry is either:
-#           {"alpha": 0.0, "beta": 90.0, "gamma": 0.0}    # browser W3C form
+#           {"yaw": 0.0, "pitch": 0.0}
 #           None                                          # no gyro data for this image
 #         or None / [] entirely (meaning "no orientations at all")
 # output: list of (yaw, pitch, roll=0.0) tuples, same length as input,
@@ -101,8 +101,8 @@ def orientations_to_priors(orientations):
         if o is None:
             out.append(None)
             continue
-        yaw = float(o["alpha"])
-        pitch = float(o["beta"]) - 90.0    # beta=0(what browser sends) (flat) -> pitch=-90 (down)
+        yaw = float(o["yaw"])
+        pitch = float(o["pitch"])
         out.append((yaw % 360.0, pitch, 0.0))
     return out
 

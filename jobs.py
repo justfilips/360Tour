@@ -25,7 +25,7 @@ def step_progress(step):
 
 
 # input: data = {"paths": ["C:/Temp/pano_uploads_ab12/img_00.jpg", ...],
-# "orientations": [{"alpha": 0.0, "beta": 90.0, "gamma": 0.0}, ...],
+# "orientations": [{"yaw": 0.0, "pitch": 0.0}, ...],
 # "fov": 65.0, "canvas_width": 8192,
 # "out_jpg": Path("results/panorama_20261210_141500_123.jpg"),
 # "upload_dir": Path("C:/Temp/pano_uploads_ab12")}
