@@ -60,7 +60,7 @@ export function nextUncapturedIndex() {
 export function setActiveTarget(targetIndex) {
   state.activeIndex = targetIndex;
   state.holdStartedAt = 0;
-  state.holdingTarget = -1;
+  state.isHolding = false;
   state.previousMotionQuaternion = null;
   holdRing.classList.remove('active');
   holdProgress.style.strokeDasharray = HOLD_RING_CIRCUMFERENCE;
