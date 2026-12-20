@@ -79,8 +79,8 @@ function animate() {
   // hold ring: fills in 1 s while aimed correctly and still, then the photo is taken
   if (aligned && isStill) {
     // first frame of holding this target -> remember when holding started
-    if (state.holdingTarget !== state.activeIndex) {
-      state.holdingTarget = state.activeIndex; state.holdStartedAt = now;
+    if (!state.isHolding) {
+      state.isHolding = true; state.holdStartedAt = now;
     }
     // progress: 0 = just started, 1 = held for 1 s
     const progress = Math.min(1, (now - state.holdStartedAt) / HOLD_DURATION_MILLISECONDS);
@@ -90,14 +90,14 @@ function animate() {
     holdProgress.style.strokeDashoffset = HOLD_RING_CIRCUMFERENCE * (1 - progress);
     // held long enough -> reset the hold and take the photo
     if (progress >= 1) {
-      state.holdStartedAt = 0; state.holdingTarget = -1;
+      state.holdStartedAt = 0; state.isHolding = false;
       state.previousMotionQuaternion = null; // next target starts its stillness check fresh
       holdRing.classList.remove('active');
       capturePhoto(state.activeIndex);
     }
   } else {
     // aim lost or phone moved -> hide the ring, holding starts from 0 again
-    state.holdStartedAt = 0; state.holdingTarget = -1;
+    state.holdStartedAt = 0; state.isHolding = false;
     holdRing.classList.remove('active');
     holdProgress.style.strokeDashoffset = HOLD_RING_CIRCUMFERENCE;
   }

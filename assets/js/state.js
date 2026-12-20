@@ -15,7 +15,7 @@ export const state = {
   captured: new Set(),
   activeIndex: -1,
   holdStartedAt: 0,
-  holdingTarget: -1,
+  isHolding: false,
   previousMotionQuaternion: null,
 };
 
