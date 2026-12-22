@@ -108,7 +108,7 @@ function animate() {
 // ---------------- start ----------------
 startButton.addEventListener('click', async () => {
   startButton.disabled = true;
-  startButton.innerHTML = '<span class="spinner"></span>Starting camera...';
+  startButton.textContent = 'Starting camera...';
   try { //DeviceOrientationEvent = alpha, beta, gamma
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       const orientationPermission = await DeviceOrientationEvent.requestPermission();
@@ -122,8 +122,7 @@ startButton.addEventListener('click', async () => {
     introScreen.style.display = 'none';
     showLevelOverlay();
   } catch (error) {
-    startButton.disabled = false; startButton.innerHTML = 'Retry';
-    startButton.style.background = '#2196F3';
+    startButton.disabled = false; startButton.textContent = 'Retry';
     alert('Could not start: ' + error.message);
   }
 });
