@@ -47,7 +47,7 @@ def get_job(job_id):
     job = all_jobs.get(job_id)
     if job is None:
         return None
-    job = dict(job)  # copy, so the stored job doesnt change
+    job = dict(job)  # copy, so the stored job doesn't change
     step = hugin_stitch.current_step  # run() in hugin_stitch.py sets it before each tool
     if job["status"] == "running" and step is not None:
         job["step"] = step
@@ -77,7 +77,7 @@ def update_job(job_id, changes):
 # input: job_id = "9f86d081884c4d65a1b2c3d4e5f60718", data = same dict as add_job()
 # output: none, the job ends as "done" or "failed"
 def run_job(job_id, data):
-    hugin_stitch.current_step = None  # so we dont show the last job's step
+    hugin_stitch.current_step = None  # so we don't show the last job's step
     update_job(job_id, {"status": "running"})
     error = None
     try:
