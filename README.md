@@ -18,3 +18,13 @@ python -m venv .venv
 ```
 
 Needs [ngrok](https://ngrok.com/download). Open the printed link on your phone.
+
+## Admin
+
+Set a password before running the server:
+
+```
+$env:ADMIN_PASSWORD = "your password"
+```
+
+Then open `/admin` on the printed link. Without a password nobody can log in.
