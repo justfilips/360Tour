@@ -18,8 +18,8 @@ logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
 EXPECTED_SHOTS = 22
-CANVAS_WIDTH = 8192 #picked as sweet spot, because of file size
-MIN_FOV, MAX_FOV = 20, 120 #camera.js sends 22.7-105 degrees, range leaves some margin
+CANVAS_WIDTH = 8192  # picked as sweet spot, because of file size
+MIN_FOV, MAX_FOV = 20, 120  # camera.js sends 22.7-105 degrees, range leaves some margin
 
 app = FastAPI(title="360 Tour")
 
@@ -29,11 +29,11 @@ PAGES_DIR = BASE_DIR / "pages"
 RESULTS_DIR = BASE_DIR / "results"
 RESULTS_DIR.mkdir(exist_ok=True)
 
-#set before starting the server, e.g. $env:ADMIN_PASSWORD = "kalns123", not set -> "" and nobody can log in
+# set before starting the server, e.g. $env:ADMIN_PASSWORD = "kalns123", not set -> "" and nobody can log in
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
-#keys of logged in admins, e.g. {"3f9a1c...e07b"}, in memory, so after a restart everyone logs in again
+# keys of logged in admins, e.g. {"3f9a1c...e07b"}, in memory, so after a restart everyone logs in again
 admin_tokens = set()
-#when this server started, e.g. "2026-12-18 21:40:05", jobs from before this time are lost
+# when this server started, e.g. "2026-12-18 21:40:05", jobs from before this time are lost
 SERVER_STARTED = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
@@ -54,7 +54,7 @@ def view(name: str):
     return FileResponse(PAGES_DIR / "viewer.html")
 
 
-#admin_token = key from the browser's cookie, None if the browser has no such cookie
+# admin_token = key from the browser's cookie, None if the browser has no such cookie
 def is_admin(admin_token):
     return admin_token is not None and admin_token in admin_tokens
 
@@ -66,21 +66,21 @@ def admin_login_page():
 
 @app.post("/admin/login")
 def admin_login(password: str = Form("")):
-    #compare_digest takes the same time for every wrong password, so the time can't hint how much of it was right
+    # compare_digest takes the same time for every wrong password, so the time can't hint how much of it was right
     if ADMIN_PASSWORD == "" or not secrets.compare_digest(password.encode(), ADMIN_PASSWORD.encode()):
-        return RedirectResponse("/admin/login?wrong=1", status_code=303) #login page shows "Wrong password"
-    admin_token = secrets.token_hex(32) #64 random characters, nobody can guess it
+        return RedirectResponse("/admin/login?wrong=1", status_code=303)  # login page shows "Wrong password"
+    admin_token = secrets.token_hex(32)  # 64 random characters, nobody can guess it
     admin_tokens.add(admin_token)
     response = RedirectResponse("/admin", status_code=303)
-    #browser keeps the key and sends it back with every request,
-    #httponly = javascript can't read it, secure = only sent over https, samesite = other sites can't send it
+    # browser keeps the key and sends it back with every request,
+    # httponly = javascript can't read it, secure = only sent over https, samesite = other sites can't send it
     response.set_cookie("admin_token", admin_token, httponly=True, secure=True, samesite="strict")
     return response
 
 
 @app.post("/admin/logout")
 def admin_logout(admin_token: str | None = Cookie(None)):
-    admin_tokens.discard(admin_token) #discard = remove if it's there, no error if it isn't
+    admin_tokens.discard(admin_token)  # discard = remove if it's there, no error if it isn't
     response = RedirectResponse("/admin/login", status_code=303)
     response.delete_cookie("admin_token")
     return response
@@ -93,7 +93,7 @@ def admin_page(admin_token: str | None = Cookie(None)):
     return FileResponse(PAGES_DIR / "admin.html")
 
 
-#for the admin data routes: stops the request with 401 if the browser is not logged in
+# for the admin data routes: stops the request with 401 if the browser is not logged in
 def check_admin(admin_token):
     if not is_admin(admin_token):
         raise HTTPException(401, "Not logged in")
@@ -109,13 +109,13 @@ def admin_status(admin_token: str | None = Cookie(None)):
     job_counts = jobs.count_jobs()
     current_step = hugin_stitch.current_step
     if job_counts["running"] == 0:
-        current_step = None #current_step still holds the last job's final step after it ends
+        current_step = None  # current_step still holds the last job's final step after it ends
     free_bytes = shutil.disk_usage(RESULTS_DIR).free
     return JSONResponse({"server_started": SERVER_STARTED,
                          "missing_tools": hugin_stitch.find_missing_tools(),
                          "jobs": job_counts,
                          "current_step": current_step,
-                         "free_disk_gb": round(free_bytes / 1e9, 1)}) #1e9 bytes = 1 GB
+                         "free_disk_gb": round(free_bytes / 1e9, 1)})  # 1e9 bytes = 1 GB
 
 
 # output: e.g. [{"name": "panorama_20261214_010623_270", "created": "2026-12-14 01:06:23", "size_mb": 7.5}, ...]
@@ -123,15 +123,15 @@ def admin_status(admin_token: str | None = Cookie(None)):
 @app.get("/admin/panoramas")
 def admin_panoramas(admin_token: str | None = Cookie(None)):
     check_admin(admin_token)
-    #names have the upload time in them (panorama_20261214_...), so sorting by name = by time, reverse = newest first
+    # names have the upload time in them (panorama_20261214_...), so sorting by name = by time, reverse = newest first
     panorama_paths = sorted(RESULTS_DIR.glob("*.jpg"), reverse=True)
     panoramas = []
     for panorama_path in panorama_paths:
-        file_info = panorama_path.stat() #size and times of the file
-        created = datetime.datetime.fromtimestamp(file_info.st_mtime) #st_mtime = when the file was last written
-        panoramas.append({"name": panorama_path.stem, #stem = file name without .jpg
+        file_info = panorama_path.stat()  # size and times of the file
+        created = datetime.datetime.fromtimestamp(file_info.st_mtime)  # st_mtime = when the file was last written
+        panoramas.append({"name": panorama_path.stem,  # stem = file name without .jpg
                           "created": created.strftime("%Y-%m-%d %H:%M:%S"),
-                          "size_mb": round(file_info.st_size / 1e6, 1)}) #1e6 bytes = 1 MB
+                          "size_mb": round(file_info.st_size / 1e6, 1)})  # 1e6 bytes = 1 MB
     return JSONResponse(panoramas)
 
 
@@ -142,12 +142,12 @@ def admin_panoramas(admin_token: str | None = Cookie(None)):
 def admin_delete_panorama(name: str, admin_token: str | None = Cookie(None)):
     check_admin(admin_token)
     panorama_path = RESULTS_DIR / f"{name}.jpg"
-    #resolve() = full real path with every ".." worked out,
+    # resolve() = full real path with every ".." worked out,
     if panorama_path.resolve().parent != RESULTS_DIR.resolve():
         raise HTTPException(400, "Not a panorama name")
     if not panorama_path.is_file():
         raise HTTPException(404, "No such panorama")
-    panorama_path.unlink() #unlink = delete the file
+    panorama_path.unlink()  # unlink = delete the file
     logging.info("[ADMIN] deleted %s", panorama_path.name)
     return JSONResponse({"deleted": name})
 
@@ -163,7 +163,7 @@ def parse_orientations(text):
     try:
         orientations = json.loads(text)
     except json.JSONDecodeError:
-        raise HTTPException(400, "orientations is not valid JSON") from None #from None hides the original json error
+        raise HTTPException(400, "orientations is not valid JSON") from None  # from None hides the original json error
     if not isinstance(orientations, list):
         raise HTTPException(400, "orientations must be a JSON list")
     if len(orientations) != EXPECTED_SHOTS:
@@ -200,7 +200,7 @@ def stitch_endpoint(
 ):
     if len(files) != EXPECTED_SHOTS:
         raise HTTPException(400, f"Expected {EXPECTED_SHOTS} images, got {len(files)}")
-    #check form fields before saving any files or starting hugin
+    # check form fields before saving any files or starting hugin
     orients = parse_orientations(orientations)
     input_fov = parse_fov(fov)
 
@@ -213,20 +213,20 @@ def stitch_endpoint(
 
     print(f"[STITCH] {len(files)} files, fov={input_fov}, cam='{cam_label}'", flush=True)
 
-    #date and time now, e.g. "20261210_141500_123456", [:-3] cuts microseconds to milliseconds -> "20261210_141500_123"
+    # date and time now, e.g. "20261210_141500_123456", [:-3] cuts microseconds to milliseconds -> "20261210_141500_123"
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:-3]
-    #where the finished panorama will be saved, e.g. results/panorama_20261210_141500_123.jpg
+    # where the finished panorama will be saved, e.g. results/panorama_20261210_141500_123.jpg
     out_jpg = RESULTS_DIR / f"panorama_{timestamp}.jpg"
 
     # each job holds the paths to the uploaded images, the orientations, the fov, the output path and the upload dir
     job_id = jobs.add_job({"paths": paths, "orientations": orients, "fov": input_fov,
                            "canvas_width": CANVAS_WIDTH, "out_jpg": out_jpg, "upload_dir": upload_dir})
-    return JSONResponse({"job_id": job_id}, status_code=202) #202 = accepted, the stitch runs later in jobs.py
+    return JSONResponse({"job_id": job_id}, status_code=202)  # 202 = accepted, the stitch runs later in jobs.py
 
 
 @app.get("/jobs/{job_id}")
 def job_status(job_id: str):
     job = jobs.get_job(job_id)
     if job is None:
-        raise HTTPException(404, "Unknown job") #jobs live in memory, so after a restart every id is unknown
+        raise HTTPException(404, "Unknown job")  # jobs live in memory, so after a restart every id is unknown
     return JSONResponse(job)

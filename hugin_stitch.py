@@ -38,20 +38,20 @@ from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 logger = logging.getLogger(__name__)
 
-JPEG_QUALITY = 95 #100 file size ~20-25MB, 95 size ~7.5MB
+JPEG_QUALITY = 95  # 100 file size ~20-25MB, 95 size ~7.5MB
 NADIR_IDX = 21
 
 TOOLS = ["pto_gen", "pto_var", "cpfind", "cpclean", "linefind",
          "geocpset", "autooptimiser", "pano_modify", "nona", "enblend"]
 
-current_step = None #which tool is running right now, jobs.py reads this
+current_step = None  # which tool is running right now, jobs.py reads this
 
 
 # output: names of the tools that are not installed, e.g. ["nona", "enblend"], [] if all are there
 def find_missing_tools():
     missing = []
     for t in TOOLS:
-        if shutil.which(t) is None: #which = where the program is, None if it is not installed
+        if shutil.which(t) is None:  # which = where the program is, None if it is not installed
             missing.append(t)
     return missing
 
@@ -69,7 +69,7 @@ def check_tools():
 # output: subprocess.CompletedProcess
 #         or raises RuntimeError if exit code != 0
 def run(args, cwd, step, timeout=3600):
-    global current_step #change the variable at the top of the file, not a new one inside run()
+    global current_step  # change the variable at the top of the file, not a new one inside run()
     current_step = step
     new_args = []
     for a in args:
@@ -85,6 +85,7 @@ def run(args, cwd, step, timeout=3600):
             "Command failed (%d): %s\n--- stdout ---\n%s\n--- stderr ---\n%s"
             % (p.returncode, " ".join(args), p.stdout, p.stderr))
     return p
+
 
 # input:  list of dicts (one per image), each entry is either:
 #           {"yaw": 0.0, "pitch": 0.0}
@@ -106,6 +107,7 @@ def orientations_to_priors(orientations):
         out.append((yaw % 360.0, pitch, 0.0))
     return out
 
+
 # writes priors into the .pto via pto_var
 # input:  pto_in  = path to .pto (from pto_gen)
 #         pto_out = path where updated .pto should go
@@ -123,7 +125,7 @@ def apply_priors(pto_in, pto_out, priors):
         if o is None:
             continue
         yaw, pitch, roll = o
-        #:.4f = write the number with exactly 4 decimals, "y3=60.0000"
+        #: .4f = write the number with exactly 4 decimals, "y3=60.0000"
         a.append(f"y{i}={yaw:.4f}")
         a.append(f"p{i}={pitch:.4f}")
         a.append(f"r{i}={roll:.4f}")
@@ -154,7 +156,7 @@ def count_cps(path):
 #         polygon   = list of (x, y) pixel coords in that image
 # output: .pto file updated with a "k" line after the img_idx-th "i" line
 def add_exclude_mask(pto_path, img_idx, polygon):
-    #Inject a Hugin exclude mask ('k' line) for one image
+    # Inject a Hugin exclude mask ('k' line) for one image
     parts = []
     for x, y in polygon:
         parts.append(f"{int(x)} {int(y)}")
@@ -184,13 +186,14 @@ def add_exclude_mask(pto_path, img_idx, polygon):
 # input:  w, h = image dimensions in pixels
 # output: list of (x, y) points, rectangle covering bottom-centre
 def nadir_mask_polygon(w, h):
-    #Rectangle covering bottom-centre of nadir frame (legs/feet)
+    # Rectangle covering bottom-centre of nadir frame (legs/feet)
     return [
-        (int(w * 0.20), int(h * 0.62)), #top left
-        (int(w * 0.80), int(h * 0.62)), #top right
-        (int(w * 0.80), int(h * 0.99)), #bottom right
-        (int(w * 0.20), int(h * 0.99)), #bottom left
+        (int(w * 0.20), int(h * 0.62)),  # top left
+        (int(w * 0.80), int(h * 0.62)),  # top right
+        (int(w * 0.80), int(h * 0.99)),  # bottom right
+        (int(w * 0.20), int(h * 0.99)),  # bottom left
     ]
+
 
 # final step: TIFF -> JPEG
 # input:  source_tif_path = path to blended TIFF (from enblend)
@@ -202,20 +205,21 @@ def flatten(source_tif_path, dest_jpg_path, quality, max_width):
     # nona -m TIFF_m always writes RGBA (alpha for unmapped regions).
     # enblend preserves that alpha through the blend.
     # Flatten onto black: transparent regions (masked feet) become black.
-    rgba = Image.open(source_tif_path) #has alpha channel
-    canvas = Image.new("RGB", rgba.size, (0, 0, 0)) #create new black image
+    rgba = Image.open(source_tif_path)  # has alpha channel
+    canvas = Image.new("RGB", rgba.size, (0, 0, 0))  # create new black image
     # [-1] = alpha channel. Paste opaque pixels, skip transparent ones.
     # Transparent spots stay black - but after enblend, most are already
     # filled by neighbors, so black only appears where NO image covered.
-    #[-1] is alpha channel, we paste everything except that feet region, which remains black
+    # [-1] is alpha channel, we paste everything except that feet region, which remains black
     canvas.paste(rgba, mask=rgba.split()[-1])
     pano = canvas
 
-    w, h = pano.size #pano is the pano_modify size, max_width is 8192
+    w, h = pano.size  # pano is the pano_modify size, max_width is 8192
     if w > max_width:
         new_w = max_width
         new_h = int(h * max_width / w)
-        pano = pano.resize((new_w, new_h), Image.LANCZOS) #Image.LANCZOS - resampling filter or high quality downscaling
+        # Image.LANCZOS - resampling filter or high quality downscaling
+        pano = pano.resize((new_w, new_h), Image.LANCZOS)
         w, h = pano.size
 
     # enforce 2:1 aspect (equirectangular standard); handles ±1px rounding
@@ -267,12 +271,12 @@ def stitch_hugin(image_paths, output_jpeg, orientations=None,
     tmp = Path(tempfile.mkdtemp(prefix="hugin_min_"))
     try:
         # --- step 1/9: build initial .pto from images ---
-        p0 = tmp / "project_0.pto" #path of the project file pto_gen will create
-        cmd = ["pto_gen", "-o", p0] #-o = output, write the result to p0
+        p0 = tmp / "project_0.pto"  # path of the project file pto_gen will create
+        cmd = ["pto_gen", "-o", p0]  # -o = output, write the result to p0
         if input_fov is not None:
             cmd.append("--fov")
             cmd.append(str(input_fov))
-        cmd.extend(paths) #adds the 22 photo paths one by one to the end of cmd
+        cmd.extend(paths)  # adds the 22 photo paths one by one to the end of cmd
         run(cmd, tmp, "1/9 pto_gen")
 
         # --- step 2/9: inject orientation priors ---
@@ -309,26 +313,26 @@ def stitch_hugin(image_paths, output_jpeg, orientations=None,
 
         # --- step 5.5: bridge featureless gaps with synthetic CPs ---
         p4b = tmp / "project_4b_geocps.pto"
-        #-e = add points to every overlapping pair that has none (e.g. plain ceiling + each upper photo),
-        #without -e it would only add points to a specific photo that has zero points with all its neighbours
+        # -e = add points to every overlapping pair that has none (e.g. plain ceiling + each upper photo),
+        # without -e it would only add points to a specific photo that has zero points with all its neighbours
         run(["geocpset", "-e", "-o", p4b, p4], tmp, "5.5/9 geocpset")
         logger.info("[geocpset] %d -> %d control points",
                     count_cps(p4), count_cps(p4b))
 
         # --- step 6/9: solve camera positions/orientations ---
         p5 = tmp / "project_5_opt.pto"
-        #-a = turn each photo (yaw, pitch, roll) until the control points match
-        #-m = even out brightness and colour between photos
-        #-l = turn the whole panorama so the horizon is level
+        # -a = turn each photo (yaw, pitch, roll) until the control points match
+        # -m = even out brightness and colour between photos
+        # -l = turn the whole panorama so the horizon is level
         run(["autooptimiser", "-a", "-m", "-l", "-o", p5, p4b],
             tmp, "6/9 autooptimiser")
 
         # --- step 7/9: set 360x180 equirectangular projection ---
         pfin = tmp / "project_final.pto"
-        #--projection=2 = equirectangular, the flat 2:1 picture of the whole sphere
-        #--fov=360x180 = panorama covers 360 degrees left to right and 180 degrees floor to ceiling
-        #--canvas=AUTO = hugin picks the panorama size from the photo resolution, e.g. 10000x5000
-        #-o pfin = write the result to pfin, p5 = the project file from autooptimiser
+        # --projection=2 = equirectangular, the flat 2:1 picture of the whole sphere
+        # --fov=360x180 = panorama covers 360 degrees left to right and 180 degrees floor to ceiling
+        # --canvas=AUTO = hugin picks the panorama size from the photo resolution, e.g. 10000x5000
+        # -o pfin = write the result to pfin, p5 = the project file from autooptimiser
         run(["pano_modify", "--projection=2", "--fov=360x180",
              "--canvas=AUTO", "-o", pfin, p5],
             tmp, "7/9 pano_modify")
@@ -339,13 +343,13 @@ def stitch_hugin(image_paths, output_jpeg, orientations=None,
         add_exclude_mask(pfin, NADIR_IDX, nadir_mask_polygon(w, h))
 
         # --- step 8/9: remap each image into pano projection (TIFFs)  with hard edges where its photo ends ---
-        #-m TIFF_m = write one TIFF file per photo, each the full panorama size, transparent where the photo is not
-        #-o remapped = file names start with "remapped": remapped0000.tif, remapped0001.tif ... remapped0021.tif
+        # -m TIFF_m = write one TIFF file per photo, each the full panorama size, transparent where the photo is not
+        # -o remapped = file names start with "remapped": remapped0000.tif, remapped0001.tif ... remapped0021.tif
         run(["nona", "-m", "TIFF_m", "-o", "remapped", pfin],
             tmp, "8/9 nona")
-        #list of those files in order, both .tif and .TIF in case the ending is in capitals
+        # list of those files in order, both .tif and .TIF in case the ending is in capitals
         remapped = sorted(tmp.glob("remapped*.tif")) + sorted(tmp.glob("remapped*.TIF"))
-        #empty list = nona made nothing, so stop here and the job becomes "failed"
+        # empty list = nona made nothing, so stop here and the job becomes "failed"
         if not remapped:
             raise RuntimeError("nona produced no TIFFs")
         logger.info("[nona] %d TIFFs", len(remapped))

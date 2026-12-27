@@ -12,8 +12,8 @@ import hugin_stitch
 
 logger = logging.getLogger(__name__)
 
-all_jobs = {} #job_id -> {"status", "step", "progress", "view_url", "panorama_url", "error"}
-worker = ThreadPoolExecutor(max_workers=1) #one thread, so only one stitch runs at a time
+all_jobs = {}  # job_id -> {"status", "step", "progress", "view_url", "panorama_url", "error"}
+worker = ThreadPoolExecutor(max_workers=1)  # one thread, so only one stitch runs at a time
 
 
 # input: step = "3/9 cpfind"
@@ -31,11 +31,11 @@ def step_progress(step):
 # "upload_dir": Path("C:/Temp/pano_uploads_ab12")}
 # output: "9f86d081884c4d65a1b2c3d4e5f60718" (job id), the job waits in line for the worker
 def add_job(data):
-    job_id = uuid.uuid4().hex #32 random characters, nobody can guess someone else's job
+    job_id = uuid.uuid4().hex  # 32 random characters, nobody can guess someone else's job
     all_jobs[job_id] = {"status": "queued", "step": None, "progress": 0,
                         "view_url": None, "panorama_url": None, "error": None}
-    #add this job to the worker's to-do list: when the worker is free, it runs run_job(job_id, data)
-    #this line does not wait for the stitch, so the phone gets its job id right away
+    # add this job to the worker's to-do list: when the worker is free, it runs run_job(job_id, data)
+    # this line does not wait for the stitch, so the phone gets its job id right away
     worker.submit(run_job, job_id, data)
     return job_id
 
@@ -47,19 +47,18 @@ def get_job(job_id):
     job = all_jobs.get(job_id)
     if job is None:
         return None
-    job = dict(job) #copy, so the stored job doesnt change
-    step = hugin_stitch.current_step #run() in hugin_stitch.py sets it before each tool
+    job = dict(job)  # copy, so the stored job doesnt change
+    step = hugin_stitch.current_step  # run() in hugin_stitch.py sets it before each tool
     if job["status"] == "running" and step is not None:
         job["step"] = step
         job["progress"] = step_progress(step)
     return job
 
 
-
 # output: how many jobs have each status, e.g. {"queued": 1, "running": 1, "done": 5, "failed": 0}
 def count_jobs():
     counts = {"queued": 0, "running": 0, "done": 0, "failed": 0}
-    for job in list(all_jobs.values()): #list() = copy, so a new job added meanwhile can't break the loop
+    for job in list(all_jobs.values()):  # list() = copy, so a new job added meanwhile can't break the loop
         counts[job["status"]] += 1
     return counts
 
@@ -78,7 +77,7 @@ def update_job(job_id, changes):
 # input: job_id = "9f86d081884c4d65a1b2c3d4e5f60718", data = same dict as add_job()
 # output: none, the job ends as "done" or "failed"
 def run_job(job_id, data):
-    hugin_stitch.current_step = None #so we dont show the last job's step
+    hugin_stitch.current_step = None  # so we dont show the last job's step
     update_job(job_id, {"status": "running"})
     error = None
     try:
@@ -88,7 +87,7 @@ def run_job(job_id, data):
     except Exception as e:
         logger.exception("[job %s] failed", job_id)
         error = str(e)
-    shutil.rmtree(data["upload_dir"], ignore_errors=True) # deletes temp folder
+    shutil.rmtree(data["upload_dir"], ignore_errors=True)  # deletes temp folder
 
     if error is None:
         out_jpg = data["out_jpg"]
