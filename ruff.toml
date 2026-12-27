@@ -2,6 +2,7 @@ line-length = 120
 extend-exclude = ["results"]
 
 [lint]
+preview = true
 select = ["E", "W", "F", "B", "I"]
 
 [lint.flake8-bugbear]
