@@ -287,7 +287,8 @@ def stitch_hugin(image_paths, output_jpeg, orientations=None,
         p2 = tmp / "project_2_cp.pto"
         cp_ok = True
         try:
-            # --multirow = treat the 3 rows of images as separate panoramas, so cpfind can find matches between rows
+            # --multirow = first match photos taken one after another, which ideally gives one group per row,
+            # then join the groups by matching the first and last photo of each group
             run(["cpfind", "--multirow", "-o", p2, p1],
                 tmp, "3/9 cpfind", timeout=1800)
         except RuntimeError as e:
@@ -342,7 +343,7 @@ def stitch_hugin(image_paths, output_jpeg, orientations=None,
             w, h = im.size
         add_exclude_mask(pfin, NADIR_IDX, nadir_mask_polygon(w, h))
 
-        # --- step 8/9: remap each image into pano projection (TIFFs)  with hard edges where its photo ends ---
+        # --- step 8/9: remap each image into pano projection (TIFFs) with hard edges where its photo ends ---
         # -m TIFF_m = write one TIFF file per photo, each the full panorama size, transparent where the photo is not
         # -o remapped = file names start with "remapped": remapped0000.tif, remapped0001.tif ... remapped0021.tif
         run(["nona", "-m", "TIFF_m", "-o", "remapped", pfin],

@@ -4,7 +4,7 @@
 // orientation (smoother, slight lag).
 //
 // Note: app is portrait-only (Hugin expects portrait shots). No screen-rotation
-// correction - landscape is blocked by a CSS overlay (see style.css / index.html).
+// correction - landscape is blocked by a CSS overlay (see style.css / capture.html).
 //
 // three.js axes (phone held upright, screen facing me):
 //   +x = right, +y = up, +z = towards me, so -z = straight ahead
@@ -70,7 +70,7 @@ function correctDriftTowardSensorReading() {
   correctionAxis.normalize();
   // yawness = is the difference left/right? axis along y (up) -> 1 = left/right, 0 = tilt
   const yawness = Math.abs(correctionAxis.y);
-  //  within 2 of 9.81  = stable = phone is still (only gravity measured), so the sensor's tilt can be trusted
+  // within 2 of 9.81 = stable = phone is still (only gravity measured), so the sensor's tilt can be trusted
   const stable = Math.abs(state.accelerationMagnitude - 9.81) < 2.0;
   // tiltGain = step size for tilt: 6 % of the difference per update, 0 while the phone is being moved
   const tiltGain = stable ? 0.06 : 0;
